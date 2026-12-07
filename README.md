@@ -22,6 +22,7 @@ Assistente de perguntas e respostas sobre documentação real de projetos open s
 | Dataset de avaliação | Injetado via API, vinculado a um repo e a um `commit_sha` fixo |
 | Framework da API | **FastAPI** |
 | Arquitetura | **Monolito modular** + **Hexagonal (Ports & Adapters)** |
+| Layout | **`src/assistente_faq`** (pacote instalável via `uv_build`) |
 
 ### Pendentes
 
@@ -29,7 +30,7 @@ Assistente de perguntas e respostas sobre documentação real de projetos open s
 
 - [x] Framework da API: FastAPI
 - [x] Estilo arquitetural: monolito modular + hexagonal
-- [ ] Layout de pastas: `src/` vs flat
+- [x] Layout de pastas: `src/assistente_faq`
 - [ ] Configuração e segredos (`.env` + `pydantic-settings`)
 - [ ] Estratégia de branches no Git
 - [ ] Qualidade: linter/formatter (`ruff`), type checker (`mypy`), testes (`pytest`)
@@ -137,7 +138,7 @@ Arquivos criados:
 | `.python-version` | Fixa a versão do Python usada no desenvolvimento (`3.13`) |
 | `.gitignore` | Ignora arquivos gerados (cache, venv, builds) |
 | `README.md` | Este documento |
-| `main.py` | Exemplo "hello world" (pode ser removido) |
+| `main.py` | Exemplo "hello world" (removido no passo 9) |
 | `.git/` | Repositório git (criado se a pasta ainda não for um) |
 
 Diferença entre os dois arquivos de versão:
@@ -163,7 +164,7 @@ Não é preciso "ativar" o venv — use `uv run`:
 
 ```bash
 uv run python --version       # Python 3.13.x
-uv run python main.py
+uv run python -c "import assistente_faq"
 ```
 
 Se preferir ativar manualmente:
@@ -274,7 +275,7 @@ Estrutura de pastas   → como isso aparece no código
 **Organização: por módulo (não por camada técnica).** Cada módulo é uma etapa do pipeline e contém seus próprios ports e adapters:
 
 ```
-assistente_faq/
+src/assistente_faq/
 ├── api/                  # adapter de entrada (HTTP)
 ├── ingest/               # clone, filtro, chunking
 ├── rag/
@@ -288,7 +289,53 @@ assistente_faq/
 
 **Regra de dependência:** sempre aponta para dentro. `adapters` importa `ports`, nunca o contrário. O núcleo (`service.py`) não importa `openai`, `numpy` nem `fastapi`.
 
-### 9. Reproduzindo o ambiente (para quem clonar o projeto)
+### 9. Layout `src/` e pacote instalável
+
+**Flat vs `src/`:**
+
+| | `src/` | flat |
+|---|---|---|
+| Onde fica o código | `src/assistente_faq/` | `assistente_faq/` na raiz |
+| Import acidental | evitado — testes usam o pacote instalado | pode importar da raiz sem querer |
+| Complexidade | um nível a mais | mais simples |
+
+Escolhido **`src/assistente_faq`**: padrão recomendado pela PyPA e pelo uv; pega erros de import cedo nos testes.
+
+**Problema:** o `uv init` (sem `--package`) cria um projeto tipo *app*, sem `[build-system]`. Sem build backend, o projeto não é instalado no `.venv` e `import assistente_faq` não funciona fora da pasta `src/`.
+
+**Passos:**
+
+```bash
+rm main.py                                # remove o exemplo do uv init
+mkdir -p src/assistente_faq
+touch src/assistente_faq/__init__.py      # marca a pasta como pacote Python
+```
+
+No `pyproject.toml`:
+
+```toml
+[tool.uv.build-backend]
+module-name = "assistente_faq"
+
+[build-system]
+requires = ["uv_build>=0.9.28,<0.10.0"]
+build-backend = "uv_build"
+```
+
+- **`[build-system]`** → diz qual ferramenta empacota o projeto (`uv_build`, o backend do próprio uv). Com ele, o `uv sync` instala o projeto no `.venv` em **modo editável**: mudanças no código valem na hora, sem reinstalar.
+- **`module-name`** → necessário porque, por padrão, o `uv_build` procura `src/<nome-do-projeto>` normalizado (`assistente_faq_ia`). O pacote se chama `assistente_faq`.
+
+```bash
+uv sync
+uv run python -c "import assistente_faq; print(assistente_faq.__file__)"
+# → .../src/assistente_faq/__init__.py
+```
+
+Alternativa para projetos novos: `uv init --package` já cria o layout `src/` e o `[build-system]`.
+
+As pastas dos módulos (`api/`, `ingest/`, `rag/`, `eval/`, `core/`) serão criadas conforme o desenvolvimento.
+
+### 10. Reproduzindo o ambiente (para quem clonar o projeto)
 
 ```bash
 git clone <url-do-projeto>
