@@ -11,7 +11,8 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 ## [Unreleased]
 
 ### Changed
-- README documenta o passo 13 (basedpyright no terminal, modo `standard`).
+- README documenta o passo 14 (estratégia de branches: GitHub Flow, nomes de branch, merge commit).
+- [`20e1c43`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/20e1c434e8ef1848fa6e3cd7ef71eb55cfafd087) — README documenta o passo 13 (basedpyright no terminal, modo `standard`).
 - [`ebd61c8`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/ebd61c8fe6a7d58feb6a70d79d87274e9d373048) — basedpyright fixado no modo `standard` (`typeCheckingMode`).
 - [`a5a71f6`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/a5a71f687de48da378e82740d202b2047a919e31) — README documenta o passo 12 (testes com pytest e convenção `test_should_...`).
 - [`6ae2a8e`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/6ae2a8e8ac09156f510b9c3b1783d880afd1bd6c) — README documenta o passo 11 (qualidade: ruff).
