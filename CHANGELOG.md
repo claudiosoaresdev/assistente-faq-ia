@@ -10,8 +10,12 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Removed
+- [`fe0c361`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/fe0c361484697a41c1ab278f78ab7cdb43dc0337) — Docstrings de `core/config.py` (a explicação do módulo fica no passo 10 do `README.md`).
+- [`86e3778`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/86e3778312510a4d523ad6027549fed0c7c29d18) — `main.py` de exemplo gerado pelo `uv init`.
+
 ### Changed
-- README documenta o passo 10 (configuração e segredos, troca para Gemini, basedpyright) e o `.gitignore` atualizado.
+- [`ddd6ae7`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/ddd6ae7dac49159245436f01c7c9876ec3c7c792) — README documenta o passo 10 (configuração e segredos, troca para Gemini, basedpyright) e o `.gitignore` atualizado.
 - [`a948881`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/a948881f37fb836e3d2d88f072ffa6eb91b0a452) — LLM trocado de OpenAI para **Google Gemini** (`gemini-3.5-flash-lite`, free tier): variáveis `GEMINI_API_KEY` e `GEMINI_MODEL`.
 - [`18b0a80`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/18b0a80f56085b6f2a28f161a29e0f50120538af) — `[tool.basedpyright]` no `pyproject.toml` aponta para o `.venv` do projeto.
 - [`afbb83f`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/afbb83f51eb525be2e1701171854254313d31a8b) — `.gitignore` passa a ignorar `.env`, `.env.*` (exceto `.env.example`) e `data/`.
@@ -28,6 +32,3 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - [`9a38496`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/9a384968877ce4f41ead5332624a3300e4961ea4) — Dependência `fastapi[standard]` (inclui `uvicorn` e CLI `fastapi`).
 - [`33b9d73`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/33b9d73c890534883a5fb11284ec94de6864370f) — `README.md` com proposta do projeto, decisões tomadas/pendentes, rotas e formato do dataset planejados e processo de setup.
 - [`74dcbc1`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/74dcbc11f49d331ba53e991622309f82371312f2) — Projeto inicializado com `uv` e Python 3.13 (`pyproject.toml`, `.python-version`, `.gitignore`).
-
-### Removed
-- [`86e3778`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/86e3778312510a4d523ad6027549fed0c7c29d18) — `main.py` de exemplo gerado pelo `uv init`.
