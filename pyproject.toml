@@ -19,3 +19,9 @@ module-name = "assistente_faq"
 [tool.basedpyright]
 venvPath = "."
 venv = ".venv"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.6",
+]
+
