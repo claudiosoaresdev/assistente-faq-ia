@@ -1,0 +1,22 @@
+# Changelog
+
+Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
+
+O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
+e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
+
+> **Versão atual:** nenhuma release publicada — manifest em `0.1.0`.
+> **Próxima versão prevista:** `0.1.0`, acumulando em `[Unreleased]`.
+
+## [Unreleased]
+
+### Added
+- `CHANGELOG.md` seguindo Keep a Changelog 1.1.0 + SemVer 2.0.0.
+- Layout `src/assistente_faq` com pacote instalável via `uv_build` (`[build-system]` e `module-name` no `pyproject.toml`).
+- Documentação da arquitetura no `README.md`: monolito modular + hexagonal (Ports & Adapters), padrões e regra de dependência.
+- Dependência `fastapi[standard]` (inclui `uvicorn` e CLI `fastapi`).
+- `README.md` com proposta do projeto, decisões tomadas/pendentes, rotas e formato do dataset planejados e processo de setup.
+- Projeto inicializado com `uv` e Python 3.13 (`pyproject.toml`, `.python-version`, `.gitignore`).
+
+### Removed
+- `main.py` de exemplo gerado pelo `uv init`.
