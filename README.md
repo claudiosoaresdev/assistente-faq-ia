@@ -27,6 +27,7 @@ Assistente de perguntas e respostas sobre documentação real de projetos open s
 | Lint e formatação | **ruff** (dependência de dev) |
 | Testes | **pytest** (dependência de dev); nomes no padrão `test_should_...` |
 | Type checker | **basedpyright** (dependência de dev), modo `standard` |
+| Branches | **GitHub Flow**: `main` estável + branch por mudança + PR com merge commit |
 
 ### Pendentes
 
@@ -36,7 +37,7 @@ Assistente de perguntas e respostas sobre documentação real de projetos open s
 - [x] Estilo arquitetural: monolito modular + hexagonal
 - [x] Layout de pastas: `src/assistente_faq`
 - [x] Configuração e segredos: `pydantic-settings` + `.env`
-- [ ] Estratégia de branches no Git
+- [x] Estratégia de branches: GitHub Flow
 - [x] Linter/formatter: `ruff`
 - [x] Testes: `pytest`
 - [x] Type checker no terminal: `basedpyright` (modo `standard`)
@@ -591,7 +592,79 @@ uv run basedpyright      # tipos
 uv run pytest            # testes
 ```
 
-### 14. Reproduzindo o ambiente (para quem clonar o projeto)
+### 14. Estratégia de branches: GitHub Flow
+
+Até o passo 13 os commits foram direto na `main`. A partir daqui, toda mudança passa por branch + Pull Request.
+
+**Estratégias consideradas:**
+
+| Estratégia | Como funciona | Decisão |
+|---|---|---|
+| Trunk-based | commits direto na `main` (ou branches de horas) | ❌ exige CI forte e experiência |
+| **GitHub Flow** | `main` sempre estável; branch por mudança → PR → merge | ✅ escolhido |
+| Git Flow | `main` + `develop` + `feature/*`, `release/*`, `hotfix/*` | ❌ peso demais para projeto solo; `develop` viraria cópia da `main` |
+
+**Por quê:** cada fase do projeto (ingestão, RAG, avaliação) vira uma branch e um PR — o PR registra a fase com o diff completo e uma descrição, o que ajuda a revisar e aprender.
+
+**Nomes de branch** — mesmos tipos dos commits (Conventional Commits):
+
+| Prefixo | Uso | Exemplo |
+|---|---|---|
+| `feature/` | funcionalidade nova | `feature/ingest` |
+| `fix/` | correção | `fix/chunking-encoding` |
+| `docs/` | documentação | `docs/github-flow` |
+| `chore/` | configuração, ferramentas | `chore/ci` |
+| `refactor/` | refatoração sem mudar comportamento | `refactor/vector-store` |
+| `test/` | só testes | `test/eval-metrics` |
+
+**Tipo de merge: merge commit** — preserva os commits passo a passo da branch no histórico da `main` (o *squash* juntaria tudo em um commit só).
+
+**Ciclo:**
+
+```bash
+git switch main
+git pull                                  # main atualizada
+git switch -c feature/<nome>              # nova branch
+# ... commits ...
+git push -u origin feature/<nome>         # publica a branch
+gh pr create --fill                       # abre o PR
+gh pr merge --merge --delete-branch       # merge commit + apaga a branch remota
+git switch main && git pull               # traz o merge
+git branch -d feature/<nome>              # apaga a branch local
+```
+
+**Proteção da `main`** (branch protection no GitHub) — ativada:
+
+| Regra | Valor | Efeito |
+|---|---|---|
+| Exigir Pull Request | sim, **0 aprovações** | push direto na `main` é rejeitado; 0 porque em projeto solo o autor não pode aprovar o próprio PR |
+| Incluir administradores (`enforce_admins`) | sim | a regra vale também para o dono do repo |
+| Force push | bloqueado | ninguém reescreve o histórico da `main` |
+| Apagar a branch | bloqueado | a `main` não pode ser deletada |
+| Status checks obrigatórios | nenhum (por enquanto) | quando houver CI, exigir ruff + basedpyright + pytest |
+
+Configurada via API:
+
+```bash
+gh api -X PUT repos/claudiosoaresdev/assistente-faq-ia/branches/main/protection --input protection.json
+```
+
+```json
+{
+  "required_status_checks": null,
+  "enforce_admins": true,
+  "required_pull_request_reviews": { "required_approving_review_count": 0 },
+  "restrictions": null,
+  "allow_force_pushes": false,
+  "allow_deletions": false
+}
+```
+
+Ou pela interface: *Settings → Branches → Add branch protection rule*.
+
+Consequência: o ajuste de hash no CHANGELOG (que antes era um commit direto na `main`) agora vai junto do PR seguinte.
+
+### 15. Reproduzindo o ambiente (para quem clonar o projeto)
 
 ```bash
 git clone <url-do-projeto>
