@@ -25,6 +25,7 @@ Assistente de perguntas e respostas sobre documentação real de projetos open s
 | Layout | **`src/assistente_faq`** (pacote instalável via `uv_build`) |
 | Configuração | **`pydantic-settings`** lendo `.env` (modelo versionado em `.env.example`) |
 | Lint e formatação | **ruff** (dependência de dev) |
+| Testes | **pytest** (dependência de dev); nomes no padrão `test_should_...` |
 
 ### Pendentes
 
@@ -36,7 +37,8 @@ Assistente de perguntas e respostas sobre documentação real de projetos open s
 - [x] Configuração e segredos: `pydantic-settings` + `.env`
 - [ ] Estratégia de branches no Git
 - [x] Linter/formatter: `ruff`
-- [ ] Testes (`pytest`) e type checker no terminal (`basedpyright`)
+- [x] Testes: `pytest`
+- [ ] Type checker no terminal (`basedpyright`)
 - [ ] Persistência local (`data/` fora do git: repos clonados, vetores, resultados)
 
 **Na fase correspondente:**
@@ -481,7 +483,76 @@ uv run ruff format           # formata
 
 Primeira formatação corrigiu o `config.py`: indentação de 2 espaços → 4 (PEP 8), `SettingsConfigDict` em uma linha e 2 linhas em branco entre definições de topo.
 
-### 12. Reproduzindo o ambiente (para quem clonar o projeto)
+### 12. Testes: pytest
+
+**Instalação e configuração:**
+
+```bash
+uv add --dev pytest
+```
+
+```toml
+[tool.pytest.ini_options]
+testpaths = ["tests"]       # onde procurar testes (não varre o projeto inteiro)
+```
+
+**Estrutura:** `tests/` espelha `src/assistente_faq/`, para achar fácil o teste de cada módulo.
+
+```
+tests/
+└── core/
+    └── test_config.py      # testa src/assistente_faq/core/config.py
+```
+
+Sem `__init__.py` nas pastas de teste: o pacote está instalado no `.venv` (passo 9), então `from assistente_faq...` funciona.
+
+O pytest descobre sozinho arquivos `test_*.py` e funções `test_*`.
+
+**Convenção de nomes: `test_should_...`**
+
+A única regra do pytest é o prefixo `test_`. Estilos considerados:
+
+| Estilo | Exemplo |
+|---|---|
+| comportamento | `test_reads_values_from_environment` |
+| **should** (escolhido) | `test_should_read_values_from_environment` |
+| unidade_cenário_resultado | `test_settings_missing_variables_uses_defaults` |
+| given/when/then | `test_given_no_env_when_loading_then_uses_defaults` |
+
+Regras adotadas:
+
+- verbo no **infinitivo** depois de `should` (`should_read`, não `should_reads`);
+- o nome descreve **cenário + resultado esperado** — se falhar, o nome já diz o que quebrou;
+- o contexto vem do arquivo (`test_config.py`), não precisa repetir no nome;
+- fixtures não são testes: nome normal de função (`isolate_env`).
+
+**Padrão AAA** em cada teste, com uma linha em branco entre os blocos: *Arrange* (preparar), *Act* (executar), *Assert* (verificar).
+
+**Isolamento do ambiente real** — fixture com `autouse=True` (roda antes de todo teste do arquivo):
+
+- `monkeypatch.chdir(tmp_path)` → pasta temporária vazia; o `.env` real não é lido (o `env_file` é relativo à pasta atual).
+- `monkeypatch.delenv(..., raising=False)` → remove variáveis do terminal.
+- `get_settings.cache_clear()` → evita reaproveitar a instância do teste anterior.
+- `monkeypatch` desfaz tudo ao fim de cada teste.
+
+**Testes do `config.py`:**
+
+| Teste | Verifica |
+|---|---|
+| `test_should_read_values_from_environment` | variáveis de ambiente chegam nos campos (inclui conversão para `Path`) |
+| `test_should_use_defaults_when_variables_are_missing` | valores padrão sem variáveis |
+| `test_should_mask_api_key` | `SecretStr` mascara em `str` e `repr` |
+| `test_should_return_cached_instance` | `get_settings()` devolve o **mesmo objeto** (`is`, não `==`) |
+
+**Rodar:**
+
+```bash
+uv run pytest -v
+```
+
+Erro comum: `Failed to spawn: pytest` → o pacote não está instalado no `.venv` (faltou o `uv add --dev pytest`).
+
+### 13. Reproduzindo o ambiente (para quem clonar o projeto)
 
 ```bash
 git clone <url-do-projeto>
@@ -489,4 +560,6 @@ cd assistente-faq-ia
 uv sync
 cp .env.example .env          # preencher GEMINI_API_KEY e GEMINI_MODEL
 uv run python --version
+uv run pytest                 # testes
+uv run ruff check             # lint
 ```

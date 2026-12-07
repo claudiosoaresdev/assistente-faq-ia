@@ -11,7 +11,8 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 ## [Unreleased]
 
 ### Changed
-- README documenta o passo 11 (qualidade: ruff).
+- README documenta o passo 12 (testes com pytest e convenção `test_should_...`).
+- [`6ae2a8e`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/6ae2a8e8ac09156f510b9c3b1783d880afd1bd6c) — README documenta o passo 11 (qualidade: ruff).
 - [`77b5661`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/77b5661f877f87ce98e044b6def69401de4990b4) — `config.py` formatado com `ruff format` (indentação de 4 espaços, PEP 8).
 - [`5200bd1`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/5200bd109aee1d94246ebf98de25225bd095bac7) — Links pendentes no `CHANGELOG.md` e categorias reordenadas por cronologia.
 - [`ddd6ae7`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/ddd6ae7dac49159245436f01c7c9876ec3c7c792) — README documenta o passo 10 (configuração e segredos, troca para Gemini, basedpyright) e o `.gitignore` atualizado.
@@ -23,6 +24,9 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - [`35bfcc0`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/35bfcc0c7b935069ef72977cd6701426e4907d52) — `.gitignore` passa a ignorar `.vscode/` (configurações pessoais do editor).
 
 ### Added
+- [`38a3cc2`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/38a3cc2c8bd8417f2cb3507407c0aaa8dc13b8e9) — Testes de `core/config.py` em `tests/core/test_config.py` (leitura de variáveis, padrões, mascaramento da chave, cache).
+- [`8f4b93e`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/8f4b93e55c74082ce9a69a5aad491ef660bc8f33) — Configuração do pytest no `pyproject.toml` (`testpaths = ["tests"]`).
+- [`77e9b0f`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/77e9b0f5d0b4a8c76f88db2763fdc4b1f8f6d334) — `pytest` como dependência de desenvolvimento.
 - [`28d6c8f`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/28d6c8fa724c4eabcec0857f5838c7316c397360) — Configuração do ruff no `pyproject.toml`: regras `E`, `F`, `I`, `B`, `UP` e linha de 100.
 - [`cfc89ad`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/cfc89ad046ebba7f74c7270de449ef7294d319ba) — `ruff` como dependência de desenvolvimento (`[dependency-groups] dev`).
 - [`a948881`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/a948881f37fb836e3d2d88f072ffa6eb91b0a452) — Módulo `core` com `Settings` (`pydantic-settings`) e `get_settings()` com `@lru_cache`; `.env.example` versionado.
