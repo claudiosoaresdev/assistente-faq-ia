@@ -20,12 +20,13 @@ Assistente de perguntas e respostas sobre documentação real de projetos open s
 | Banco de vetores | **numpy** atrás de uma interface `VectorStore` (`add()`, `search()`); migração futura para **pgvector** |
 | Repositório | Genérico — a API aceita qualquer repo |
 | Dataset de avaliação | Injetado via API, vinculado a um repo e a um `commit_sha` fixo |
+| Framework da API | **FastAPI** |
 
 ### Pendentes
 
 **Setup (antes do primeiro código):**
 
-- [ ] Framework da API (sugestão: FastAPI)
+- [x] Framework da API: FastAPI
 - [ ] Estrutura de pastas (`src/` vs flat; camadas `api`, `ingest`, `rag`, `eval`)
 - [ ] Configuração e segredos (`.env` + `pydantic-settings`)
 - [ ] Estratégia de branches no Git
@@ -205,7 +206,29 @@ O que **vai** para o git e o que **não vai**:
 | `.python-version` | `.env` (segredos) — *a adicionar* |
 | `.gitignore`, `README.md`, código | `data/` (repos clonados, vetores) — *a adicionar* |
 
-### 7. Reproduzindo o ambiente (para quem clonar o projeto)
+### 7. Framework da API: FastAPI
+
+Comparação considerada:
+
+| | FastAPI | Flask | Django |
+|---|---|---|---|
+| Validação | Pydantic (automática) | manual/extensão | DRF serializers |
+| Docs da API | Swagger automático (`/docs`) | manual | DRF browsable |
+| Async | nativo | limitado | parcial |
+| Peso | leve | leve | pesado |
+
+Escolhido **FastAPI**: Pydantic valida o dataset de perguntas sem código manual, async ajuda nas chamadas de I/O (OpenAI, clone de repo) e `/docs` serve de interface para testar as rotas.
+
+Instalação (no projeto, não no sistema):
+
+```bash
+uv add "fastapi[standard]"
+uv run fastapi --version
+```
+
+O extra `[standard]` inclui `uvicorn` (servidor ASGI), a CLI `fastapi` (`fastapi dev` / `fastapi run`), `httpx` e outros utilitários.
+
+### 8. Reproduzindo o ambiente (para quem clonar o projeto)
 
 ```bash
 git clone <url-do-projeto>
