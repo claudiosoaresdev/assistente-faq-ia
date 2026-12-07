@@ -19,6 +19,7 @@ module-name = "assistente_faq"
 [tool.basedpyright]
 venvPath = "."
 venv = ".venv"
+typeCheckingMode = "standard"
 
 [tool.ruff]
 line-length = 100
