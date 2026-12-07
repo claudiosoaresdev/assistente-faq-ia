@@ -10,11 +10,10 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
-### Removed
-- [`fe0c361`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/fe0c361484697a41c1ab278f78ab7cdb43dc0337) — Docstrings de `core/config.py` (a explicação do módulo fica no passo 10 do `README.md`).
-- [`86e3778`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/86e3778312510a4d523ad6027549fed0c7c29d18) — `main.py` de exemplo gerado pelo `uv init`.
-
 ### Changed
+- README documenta o passo 11 (qualidade: ruff).
+- [`77b5661`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/77b5661f877f87ce98e044b6def69401de4990b4) — `config.py` formatado com `ruff format` (indentação de 4 espaços, PEP 8).
+- [`5200bd1`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/5200bd109aee1d94246ebf98de25225bd095bac7) — Links pendentes no `CHANGELOG.md` e categorias reordenadas por cronologia.
 - [`ddd6ae7`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/ddd6ae7dac49159245436f01c7c9876ec3c7c792) — README documenta o passo 10 (configuração e segredos, troca para Gemini, basedpyright) e o `.gitignore` atualizado.
 - [`a948881`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/a948881f37fb836e3d2d88f072ffa6eb91b0a452) — LLM trocado de OpenAI para **Google Gemini** (`gemini-3.5-flash-lite`, free tier): variáveis `GEMINI_API_KEY` e `GEMINI_MODEL`.
 - [`18b0a80`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/18b0a80f56085b6f2a28f161a29e0f50120538af) — `[tool.basedpyright]` no `pyproject.toml` aponta para o `.venv` do projeto.
@@ -24,6 +23,8 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - [`35bfcc0`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/35bfcc0c7b935069ef72977cd6701426e4907d52) — `.gitignore` passa a ignorar `.vscode/` (configurações pessoais do editor).
 
 ### Added
+- [`28d6c8f`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/28d6c8fa724c4eabcec0857f5838c7316c397360) — Configuração do ruff no `pyproject.toml`: regras `E`, `F`, `I`, `B`, `UP` e linha de 100.
+- [`cfc89ad`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/cfc89ad046ebba7f74c7270de449ef7294d319ba) — `ruff` como dependência de desenvolvimento (`[dependency-groups] dev`).
 - [`a948881`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/a948881f37fb836e3d2d88f072ffa6eb91b0a452) — Módulo `core` com `Settings` (`pydantic-settings`) e `get_settings()` com `@lru_cache`; `.env.example` versionado.
 - [`4358251`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/435825123a0c4e040323f6850cc1434ee51bdf64) — Dependência `pydantic-settings`.
 - [`c27698c`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/c27698ce40b30fc81bc7ffaa58ece1960ef9a586) — `CHANGELOG.md` seguindo Keep a Changelog 1.1.0 + SemVer 2.0.0.
@@ -32,3 +33,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - [`9a38496`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/9a384968877ce4f41ead5332624a3300e4961ea4) — Dependência `fastapi[standard]` (inclui `uvicorn` e CLI `fastapi`).
 - [`33b9d73`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/33b9d73c890534883a5fb11284ec94de6864370f) — `README.md` com proposta do projeto, decisões tomadas/pendentes, rotas e formato do dataset planejados e processo de setup.
 - [`74dcbc1`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/74dcbc11f49d331ba53e991622309f82371312f2) — Projeto inicializado com `uv` e Python 3.13 (`pyproject.toml`, `.python-version`, `.gitignore`).
+
+### Removed
+- [`fe0c361`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/fe0c361484697a41c1ab278f78ab7cdb43dc0337) — Docstrings de `core/config.py` (a explicação do módulo fica no passo 10 do `README.md`).
+- [`86e3778`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/86e3778312510a4d523ad6027549fed0c7c29d18) — `main.py` de exemplo gerado pelo `uv init`.

@@ -24,6 +24,7 @@ Assistente de perguntas e respostas sobre documentação real de projetos open s
 | Arquitetura | **Monolito modular** + **Hexagonal (Ports & Adapters)** |
 | Layout | **`src/assistente_faq`** (pacote instalável via `uv_build`) |
 | Configuração | **`pydantic-settings`** lendo `.env` (modelo versionado em `.env.example`) |
+| Lint e formatação | **ruff** (dependência de dev) |
 
 ### Pendentes
 
@@ -34,7 +35,8 @@ Assistente de perguntas e respostas sobre documentação real de projetos open s
 - [x] Layout de pastas: `src/assistente_faq`
 - [x] Configuração e segredos: `pydantic-settings` + `.env`
 - [ ] Estratégia de branches no Git
-- [ ] Qualidade: linter/formatter (`ruff`), type checker (`mypy`), testes (`pytest`)
+- [x] Linter/formatter: `ruff`
+- [ ] Testes (`pytest`) e type checker no terminal (`basedpyright`)
 - [ ] Persistência local (`data/` fora do git: repos clonados, vetores, resultados)
 
 **Na fase correspondente:**
@@ -428,7 +430,58 @@ venvPath = "."
 venv = ".venv"
 ```
 
-### 11. Reproduzindo o ambiente (para quem clonar o projeto)
+### 11. Qualidade: ruff (lint + formatação)
+
+**Ferramentas avaliadas:**
+
+| Ferramenta | Papel | Decisão |
+|---|---|---|
+| ruff | linter + formatador (substitui flake8, isort, black) | ✅ agora |
+| pytest | testes | próximo passo |
+| basedpyright | type checker (já no editor) | rodar no terminal/CI depois |
+| mypy | type checker | ❌ duplicaria o basedpyright |
+| pre-commit | roda ruff antes do commit | opcional, depois |
+
+**Instalação como dependência de desenvolvimento:**
+
+```bash
+uv add --dev ruff
+```
+
+`--dev` coloca o pacote em `[dependency-groups] dev` no `pyproject.toml`: usado para desenvolver, não vai para produção.
+
+**Configuração no `pyproject.toml`:**
+
+```toml
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+```
+
+| Regra | O que verifica |
+|---|---|
+| `E` | estilo (pycodestyle) |
+| `F` | erros reais (pyflakes): import não usado, variável indefinida |
+| `I` | ordem dos imports (isort) |
+| `B` | bugs comuns (bugbear): argumento padrão mutável etc. |
+| `UP` | moderniza sintaxe para a versão do Python (`Optional[str]` → `str \| None`) |
+
+`line-length = 100` (padrão 88) dá folga para strings e docstrings longas.
+
+**Uso:**
+
+```bash
+uv run ruff check            # lista problemas de lint
+uv run ruff check --fix      # corrige os automáticos
+uv run ruff format --diff    # mostra o que a formatação mudaria
+uv run ruff format           # formata
+```
+
+Primeira formatação corrigiu o `config.py`: indentação de 2 espaços → 4 (PEP 8), `SettingsConfigDict` em uma linha e 2 linhas em branco entre definições de topo.
+
+### 12. Reproduzindo o ambiente (para quem clonar o projeto)
 
 ```bash
 git clone <url-do-projeto>
