@@ -11,7 +11,8 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 ## [Unreleased]
 
 ### Changed
-- README documenta a Fase 1.1 (app FastAPI + `GET /health`) e o comando `fastapi dev`.
+- README documenta o teste do `/health` e a formatação ao salvar no editor.
+- [`6acdab3`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/6acdab3069dd784f6f86cb3d9872b0200a2abcad) — README documenta a Fase 1.1 (app FastAPI + `GET /health`) e o comando `fastapi dev`.
 - [`a1ab30d`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/a1ab30d14daecc20cbd47942ad6b559c8f1ea181) — Branch `main` protegida no GitHub: exige PR (0 aprovações), vale para admins, bloqueia force push e exclusão.
 - [`ef5c88a`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/ef5c88a759588673b165534eb744d39ddb3c728c) — README documenta o passo 14 (estratégia de branches: GitHub Flow, nomes de branch, merge commit).
 - [`20e1c43`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/20e1c434e8ef1848fa6e3cd7ef71eb55cfafd087) — README documenta o passo 13 (basedpyright no terminal, modo `standard`).
@@ -29,6 +30,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - [`35bfcc0`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/35bfcc0c7b935069ef72977cd6701426e4907d52) — `.gitignore` passa a ignorar `.vscode/` (configurações pessoais do editor).
 
 ### Added
+- [`48e2785`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/48e2785a6638d3f27d080dfa0b4ff81fcc4842c3) — Teste da rota `GET /health` com `TestClient` (`tests/api/test_health.py`).
 - [`42d6d6c`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/42d6d6c06b19238ec629860a58c8eeaed23441a5) — App FastAPI (`main.py`) com router `api/health.py` e rota `GET /health` (DTO `HealthResponse`).
 - [`f0d3fd6`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/f0d3fd6f1eb825b7bf392c46320bf06f5e27d63b) — `basedpyright` como dependência de desenvolvimento.
 - [`38a3cc2`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/38a3cc2c8bd8417f2cb3507407c0aaa8dc13b8e9) — Testes de `core/config.py` em `tests/core/test_config.py` (leitura de variáveis, padrões, mascaramento da chave, cache).

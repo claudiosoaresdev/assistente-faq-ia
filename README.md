@@ -757,7 +757,7 @@ uv run fastapi dev src/assistente_faq/main.py
 - `http://127.0.0.1:8000/health` → `{"status":"ok"}`
 - `http://127.0.0.1:8000/docs` → Swagger gerado automaticamente.
 
-**Pendente:** teste `tests/api/test_health.py` com o `TestClient` do FastAPI (faz requests sem subir servidor):
+**Teste:** `tests/api/test_health.py` com o `TestClient` do FastAPI (usa `httpx`; chama o app direto, sem subir servidor nem abrir porta):
 
 ```python
 from fastapi.testclient import TestClient
@@ -772,4 +772,19 @@ def test_should_return_ok_status() -> None:
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+```
+
+```bash
+uv run pytest -v     # 5 passed (4 do config + 1 do health)
+```
+
+O pytest só coleta arquivos que começam com `test_` — `health_test.py` seria ignorado.
+
+**Formatação ao salvar:** o editor estava usando 2 espaços de indentação e, com o arquivo aberto, regravou a versão antiga por cima do `ruff format`. Solução: extensão Ruff (`charliermarsh.ruff`) com `editor.formatOnSave` no `settings.json` local (`.vscode/` é ignorado pelo git):
+
+```json
+"[python]": {
+  "editor.defaultFormatter": "charliermarsh.ruff",
+  "editor.formatOnSave": true
+}
 ```
