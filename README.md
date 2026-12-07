@@ -185,7 +185,7 @@ Cada comando atualiza `pyproject.toml` e `uv.lock` juntos.
 
 ### 6. .gitignore
 
-Gerado pelo `uv init`:
+Gerado pelo `uv init` (com a seção `Editor` adicionada depois):
 
 ```gitignore
 # Python-generated files
@@ -198,6 +198,9 @@ wheels/
 
 # Virtual environments
 .venv             # recriável com `uv sync`
+
+# Editor
+.vscode/          # configurações pessoais do editor (adicionado manualmente)
 ```
 
 O que **vai** para o git e o que **não vai**:
@@ -208,6 +211,7 @@ O que **vai** para o git e o que **não vai**:
 | `uv.lock` | `__pycache__/` |
 | `.python-version` | `.env` (segredos) — *a adicionar* |
 | `.gitignore`, `README.md`, código | `data/` (repos clonados, vetores) — *a adicionar* |
+| | `.vscode/` (config pessoal do editor) |
 
 ### 7. Framework da API: FastAPI
 

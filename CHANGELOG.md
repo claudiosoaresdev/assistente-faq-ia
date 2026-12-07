@@ -10,6 +10,9 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ## [Unreleased]
 
+### Changed
+- `.gitignore` passa a ignorar `.vscode/` (configurações pessoais do editor).
+
 ### Added
 - `CHANGELOG.md` seguindo Keep a Changelog 1.1.0 + SemVer 2.0.0.
 - Layout `src/assistente_faq` com pacote instalável via `uv_build` (`[build-system]` e `module-name` no `pyproject.toml`).
