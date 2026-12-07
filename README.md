@@ -689,7 +689,7 @@ Registro das fases de código. Cada fase é uma branch (GitHub Flow, passo 14) e
 Plano:
 
 - [x] 1.1 App FastAPI + `GET /health`
-- [ ] 1.2 Clone do repositório (`git` via `subprocess`, `--depth 1`, guarda `commit_sha`)
+- [x] 1.2 Clone do repositório (`git` via `subprocess`, `--depth 1`, guarda `commit_sha`)
 - [ ] 1.3 Filtro de arquivos de documentação
 - [ ] 1.4 Rota `POST /repos` (DTOs de entrada/saída)
 - [ ] 1.5 Persistência mínima dos metadados do repo
@@ -788,3 +788,120 @@ O pytest só coleta arquivos que começam com `test_` — `health_test.py` seria
   "editor.formatOnSave": true
 }
 ```
+
+#### 1.2 Clone do repositório
+
+**Estrutura** (hexagonal: `ports.py` define o contrato; `git_fetcher.py` é o adapter de saída):
+
+```
+src/assistente_faq/ingest/
+├── __init__.py
+├── ports.py          # ClonedRepo + Protocol RepoFetcher
+└── git_fetcher.py    # GitRepoFetcher: git via subprocess
+tests/ingest/
+└── test_git_fetcher.py
+```
+
+**`ingest/ports.py`:**
+
+```python
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol
+
+
+@dataclass(frozen=True)
+class ClonedRepo:
+    url: str
+    commit_sha: str
+    path: Path
+
+
+class RepoFetcher(Protocol):
+    def fetch(self, url: str, destination: Path) -> ClonedRepo: ...
+```
+
+- **`@dataclass(frozen=True)`** → gera `__init__`, `__repr__` e `__eq__`; `frozen` torna imutável. `ClonedRepo` é objeto interno (não vem da rede), então `dataclass` basta — Pydantic fica para os DTOs da API.
+- **`Protocol`** → contrato por **tipagem estrutural**: qualquer classe com `fetch` de mesma assinatura satisfaz, sem herdar. O basedpyright confere.
+- **`...`** → corpo vazio, padrão em `Protocol`.
+- **`destination` como parâmetro** → quem chama decide a pasta; o adapter não conhece `Settings` e fica fácil de testar.
+
+**`ingest/git_fetcher.py`:**
+
+```python
+import os
+import subprocess
+from pathlib import Path
+from urllib.parse import urlparse
+
+from assistente_faq.ingest.ports import ClonedRepo
+
+CLONE_TIMEOUT_SECONDS = 120
+
+
+class GitRepoFetcher:
+    def fetch(self, url: str, destination: Path) -> ClonedRepo:
+        self._validate_url(url)
+
+        subprocess.run(
+            ["git", "clone", "--depth", "1", "--", url, str(destination)],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=CLONE_TIMEOUT_SECONDS,
+            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+        )
+
+        result = subprocess.run(
+            ["git", "-C", str(destination), "rev-parse", "HEAD"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+
+        return ClonedRepo(url=url, commit_sha=result.stdout.strip(), path=destination)
+
+    @staticmethod
+    def _validate_url(url: str) -> None:
+        parsed = urlparse(url)
+        if parsed.scheme != "https" or not parsed.netloc:
+            raise ValueError(f"URL inválida: use https:// ({url!r})")
+```
+
+| Detalhe | Por quê |
+|---|---|
+| `_validate_url` antes de tudo | *fail fast*; só `https://` com domínio — bloqueia `file://`, `ssh://`, `git@...`, caminho local |
+| argumentos em **lista** (sem `shell=True`) | URL vira um argumento só; não injeta comandos |
+| `"--"` antes da URL | git para de ler opções; URL começando com `-` não vira flag (defesa em camadas) |
+| `--depth 1` | só o último commit, sem histórico |
+| `check=True` | erro do git vira `CalledProcessError` |
+| `capture_output=True, text=True` | saída capturada como `str` |
+| `timeout=120` | clone enorme não trava a API (`TimeoutExpired`) |
+| `GIT_TERMINAL_PROMPT=0` | repo privado falha na hora em vez de pedir usuário/senha e travar |
+| `git -C <pasta> rev-parse HEAD` + `.strip()` | SHA do commit clonado, sem o `\n` |
+
+Para depois: pasta de destino única (pelo `repo_id`, no serviço) e tradução de `CalledProcessError`/`TimeoutExpired` em HTTP 4xx (item 1.4).
+
+**Testes (`tests/ingest/test_git_fetcher.py`)** — **sem rodar o git de verdade**: `subprocess.run` é trocado por um *fake*, então o teste é rápido, sem rede e determinístico. Verifica o que o código **manda** para o git e o que **faz** com a resposta.
+
+- **`FakeRun`** → classe com `__call__` (a instância se comporta como função); registra as chamadas em `self.calls` e devolve `CompletedProcess`.
+- **`monkeypatch.setattr("assistente_faq.ingest.git_fetcher.subprocess.run", fake)`** → troca o `run` dentro do módulo testado, só durante o teste.
+- **`@pytest.mark.parametrize`** → mesmo teste para 6 URLs inválidas (`http://`, `file://`, `git@`, `ssh://`, caminho local, `https://` sem domínio).
+- **`pytest.raises(ValueError, match="https")`** → exceção lançada **e** mensagem contém "https".
+- **`assert fake_run.calls == []`** → prova que a validação acontece **antes** de qualquer comando.
+
+| Teste | Verifica |
+|---|---|
+| `test_should_reject_non_https_url` (×6) | URLs inválidas lançam `ValueError` sem chamar o git |
+| `test_should_return_cloned_repo_with_commit_sha` | `ClonedRepo` com SHA sem `\n` |
+| `test_should_clone_shallow_without_shell` | argumentos exatos do `git clone`, sem shell, com timeout |
+| `test_should_disable_git_credential_prompt` | `GIT_TERMINAL_PROMPT=0` no ambiente |
+| `test_should_propagate_clone_failure` | erro do git sobe como `CalledProcessError` |
+
+Não coberto: clone real de ponta a ponta (depende de rede) — pode virar um teste marcado `@pytest.mark.network` depois.
+
+```bash
+uv run pytest -v     # 15 passed
+```
+
+**Lint `I001`** (bloco de imports): faltava a segunda linha em branco entre os imports e o `@dataclass` — PEP 8 pede 2 antes de definições de topo. Correção automática (`[*]` na mensagem): `uv run ruff check --fix`.

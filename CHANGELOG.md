@@ -11,7 +11,8 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 ## [Unreleased]
 
 ### Changed
-- README documenta o teste do `/health` e a formatação ao salvar no editor.
+- README documenta a Fase 1.2 (clone do repositório: port, adapter, segurança e testes).
+- [`cfd07de`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/cfd07de0bdef158b864ba0ffb23ab24a9d9caedb) — README documenta o teste do `/health` e a formatação ao salvar no editor.
 - [`6acdab3`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/6acdab3069dd784f6f86cb3d9872b0200a2abcad) — README documenta a Fase 1.1 (app FastAPI + `GET /health`) e o comando `fastapi dev`.
 - [`a1ab30d`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/a1ab30d14daecc20cbd47942ad6b559c8f1ea181) — Branch `main` protegida no GitHub: exige PR (0 aprovações), vale para admins, bloqueia force push e exclusão.
 - [`ef5c88a`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/ef5c88a759588673b165534eb744d39ddb3c728c) — README documenta o passo 14 (estratégia de branches: GitHub Flow, nomes de branch, merge commit).
@@ -30,6 +31,9 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - [`35bfcc0`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/35bfcc0c7b935069ef72977cd6701426e4907d52) — `.gitignore` passa a ignorar `.vscode/` (configurações pessoais do editor).
 
 ### Added
+- [`5f2f5f1`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/5f2f5f18e15250b18f3ae631ecf2d04a0b5530d5) — Testes do `GitRepoFetcher` com `subprocess.run` falso: URLs inválidas, argumentos do clone, SHA, prompt de credenciais e falha do git.
+- [`ea2f046`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/ea2f0461c8a17ac98409f8de0de34d4cf23a3de8) — `GitRepoFetcher`: clone raso (`--depth 1`) via `subprocess`, só `https://`, timeout de 120s, sem prompt de credenciais; retorna o `commit_sha`.
+- [`1317910`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/13179105aeb5f289b24d662bad9f30174b5a9c3b) — Port `RepoFetcher` (`Protocol`) e `ClonedRepo` (`dataclass` imutável) em `ingest/ports.py`.
 - [`48e2785`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/48e2785a6638d3f27d080dfa0b4ff81fcc4842c3) — Teste da rota `GET /health` com `TestClient` (`tests/api/test_health.py`).
 - [`42d6d6c`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/42d6d6c06b19238ec629860a58c8eeaed23441a5) — App FastAPI (`main.py`) com router `api/health.py` e rota `GET /health` (DTO `HealthResponse`).
 - [`f0d3fd6`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/f0d3fd6f1eb825b7bf392c46320bf06f5e27d63b) — `basedpyright` como dependência de desenvolvimento.
