@@ -21,13 +21,15 @@ Assistente de perguntas e respostas sobre documentação real de projetos open s
 | Repositório | Genérico — a API aceita qualquer repo |
 | Dataset de avaliação | Injetado via API, vinculado a um repo e a um `commit_sha` fixo |
 | Framework da API | **FastAPI** |
+| Arquitetura | **Monolito modular** + **Hexagonal (Ports & Adapters)** |
 
 ### Pendentes
 
 **Setup (antes do primeiro código):**
 
 - [x] Framework da API: FastAPI
-- [ ] Estrutura de pastas (`src/` vs flat; camadas `api`, `ingest`, `rag`, `eval`)
+- [x] Estilo arquitetural: monolito modular + hexagonal
+- [ ] Layout de pastas: `src/` vs flat
 - [ ] Configuração e segredos (`.env` + `pydantic-settings`)
 - [ ] Estratégia de branches no Git
 - [ ] Qualidade: linter/formatter (`ruff`), type checker (`mypy`), testes (`pytest`)
@@ -228,7 +230,65 @@ uv run fastapi --version
 
 O extra `[standard]` inclui `uvicorn` (servidor ASGI), a CLI `fastapi` (`fastapi dev` / `fastapi run`), `httpx` e outros utilitários.
 
-### 8. Reproduzindo o ambiente (para quem clonar o projeto)
+### 8. Arquitetura: monolito modular + hexagonal
+
+Três níveis de decisão, do mais amplo ao mais concreto:
+
+```
+Estilo arquitetural   → forma geral do sistema
+Padrão arquitetural   → soluções recorrentes dentro dele
+Estrutura de pastas   → como isso aparece no código
+```
+
+**Estilos considerados:**
+
+| Estilo | Ideia | Decisão |
+|---|---|---|
+| Monolito modular | 1 deploy, módulos com fronteiras claras | ✅ escolhido |
+| Hexagonal (Ports & Adapters) | núcleo define interfaces; infra implementa | ✅ escolhido (versão leve) |
+| Camadas (layered) | apresentação → serviço → dados | ❌ acopla regra de negócio à infra |
+| Clean Architecture | hexagonal + mais camadas | ❌ cerimônia demais para o tamanho |
+| Microsserviços | vários deploys | ❌ complexidade sem ganho |
+| Event-driven | comunicação por eventos/filas | ❌ não necessário agora |
+
+**Por quê:** o projeto já tem pontos de troca previstos — numpy → pgvector, embedding local ↔ API, métricas de avaliação diferentes, possível troca de LLM. No hexagonal, cada ponto vira um **port** (interface) e cada opção um **adapter** (implementação); o núcleo não sabe qual está em uso.
+
+**Conceitos:**
+
+- **Port** → interface que o núcleo precisa (ex.: `VectorStore`, `Embedder`, `LLM`). Em Python, um `typing.Protocol`.
+- **Adapter** → implementação concreta de um port (ex.: `NumpyVectorStore`, `OpenAILLM`).
+- **Adapter de entrada** → quem chama o núcleo (rotas FastAPI).
+- **Adapter de saída** → o que o núcleo chama (OpenAI, git, numpy, disco).
+
+**Padrões que acompanham:**
+
+| Padrão | Onde |
+|---|---|
+| Strategy | trocar `VectorStore`, `Embedder`, métrica de avaliação |
+| Adapter | envolver SDK OpenAI, git, numpy |
+| Repository | persistir repos, datasets, resultados de eval |
+| Pipeline | ingestão: clone → filtro → chunk → embed → store |
+| Dependency Injection | `Depends()` do FastAPI entrega a implementação certa |
+| DTO | modelos Pydantic de entrada/saída da API, separados dos internos |
+
+**Organização: por módulo (não por camada técnica).** Cada módulo é uma etapa do pipeline e contém seus próprios ports e adapters:
+
+```
+assistente_faq/
+├── api/                  # adapter de entrada (HTTP)
+├── ingest/               # clone, filtro, chunking
+├── rag/
+│   ├── ports.py          # Protocols
+│   ├── service.py        # núcleo
+│   └── adapters/         # implementações
+├── eval/                 # runner + métricas (strategies)
+├── core/                 # config, wiring de DI, modelos compartilhados
+└── main.py               # cria o app FastAPI
+```
+
+**Regra de dependência:** sempre aponta para dentro. `adapters` importa `ports`, nunca o contrário. O núcleo (`service.py`) não importa `openai`, `numpy` nem `fastapi`.
+
+### 9. Reproduzindo o ambiente (para quem clonar o projeto)
 
 ```bash
 git clone <url-do-projeto>
