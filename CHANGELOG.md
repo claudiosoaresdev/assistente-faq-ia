@@ -11,7 +11,9 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 ## [Unreleased]
 
 ### Changed
-- README documenta o passo 12 (testes com pytest e convenção `test_should_...`).
+- README documenta o passo 13 (basedpyright no terminal, modo `standard`).
+- [`ebd61c8`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/ebd61c8fe6a7d58feb6a70d79d87274e9d373048) — basedpyright fixado no modo `standard` (`typeCheckingMode`).
+- [`a5a71f6`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/a5a71f687de48da378e82740d202b2047a919e31) — README documenta o passo 12 (testes com pytest e convenção `test_should_...`).
 - [`6ae2a8e`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/6ae2a8e8ac09156f510b9c3b1783d880afd1bd6c) — README documenta o passo 11 (qualidade: ruff).
 - [`77b5661`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/77b5661f877f87ce98e044b6def69401de4990b4) — `config.py` formatado com `ruff format` (indentação de 4 espaços, PEP 8).
 - [`5200bd1`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/5200bd109aee1d94246ebf98de25225bd095bac7) — Links pendentes no `CHANGELOG.md` e categorias reordenadas por cronologia.
@@ -24,6 +26,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - [`35bfcc0`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/35bfcc0c7b935069ef72977cd6701426e4907d52) — `.gitignore` passa a ignorar `.vscode/` (configurações pessoais do editor).
 
 ### Added
+- [`f0d3fd6`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/f0d3fd6f1eb825b7bf392c46320bf06f5e27d63b) — `basedpyright` como dependência de desenvolvimento.
 - [`38a3cc2`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/38a3cc2c8bd8417f2cb3507407c0aaa8dc13b8e9) — Testes de `core/config.py` em `tests/core/test_config.py` (leitura de variáveis, padrões, mascaramento da chave, cache).
 - [`8f4b93e`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/8f4b93e55c74082ce9a69a5aad491ef660bc8f33) — Configuração do pytest no `pyproject.toml` (`testpaths = ["tests"]`).
 - [`77e9b0f`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/77e9b0f5d0b4a8c76f88db2763fdc4b1f8f6d334) — `pytest` como dependência de desenvolvimento.

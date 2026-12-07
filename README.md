@@ -26,6 +26,7 @@ Assistente de perguntas e respostas sobre documentação real de projetos open s
 | Configuração | **`pydantic-settings`** lendo `.env` (modelo versionado em `.env.example`) |
 | Lint e formatação | **ruff** (dependência de dev) |
 | Testes | **pytest** (dependência de dev); nomes no padrão `test_should_...` |
+| Type checker | **basedpyright** (dependência de dev), modo `standard` |
 
 ### Pendentes
 
@@ -38,7 +39,7 @@ Assistente de perguntas e respostas sobre documentação real de projetos open s
 - [ ] Estratégia de branches no Git
 - [x] Linter/formatter: `ruff`
 - [x] Testes: `pytest`
-- [ ] Type checker no terminal (`basedpyright`)
+- [x] Type checker no terminal: `basedpyright` (modo `standard`)
 - [ ] Persistência local (`data/` fora do git: repos clonados, vetores, resultados)
 
 **Na fase correspondente:**
@@ -552,7 +553,45 @@ uv run pytest -v
 
 Erro comum: `Failed to spawn: pytest` → o pacote não está instalado no `.venv` (faltou o `uv add --dev pytest`).
 
-### 13. Reproduzindo o ambiente (para quem clonar o projeto)
+### 13. Type checker: basedpyright no terminal
+
+O basedpyright já rodava no editor (passo 10). Instalado no projeto, roda também no terminal — checa todos os arquivos de uma vez e pode ir para o CI.
+
+```bash
+uv add --dev basedpyright      # traz o Node embutido (nodejs-wheel-binaries); não precisa instalar Node
+```
+
+**Modo de rigor** — fixado no `pyproject.toml`, porque o padrão do basedpyright (`recommended`) é bem rígido:
+
+```toml
+[tool.basedpyright]
+venvPath = "."
+venv = ".venv"
+typeCheckingMode = "standard"
+```
+
+| Modo | O que checa |
+|---|---|
+| `basic` | só erros óbvios |
+| `standard` (escolhido) | equilíbrio; padrão do pyright |
+| `strict` | exige tipos em tudo, acusa `Any` implícito |
+| `recommended` / `all` | modos extras do basedpyright, mais rígidos |
+
+```bash
+uv run basedpyright
+# → 0 errors, 0 warnings, 0 notes
+```
+
+**Checagens de qualidade do projeto:**
+
+```bash
+uv run ruff check        # lint
+uv run ruff format       # formatação
+uv run basedpyright      # tipos
+uv run pytest            # testes
+```
+
+### 14. Reproduzindo o ambiente (para quem clonar o projeto)
 
 ```bash
 git clone <url-do-projeto>
@@ -562,4 +601,5 @@ cp .env.example .env          # preencher GEMINI_API_KEY e GEMINI_MODEL
 uv run python --version
 uv run pytest                 # testes
 uv run ruff check             # lint
+uv run basedpyright           # tipos
 ```
