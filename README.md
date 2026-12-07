@@ -675,4 +675,101 @@ uv run python --version
 uv run pytest                 # testes
 uv run ruff check             # lint
 uv run basedpyright           # tipos
+uv run fastapi dev src/assistente_faq/main.py   # sobe a API em http://127.0.0.1:8000
+```
+
+## Desenvolvimento
+
+Registro das fases de código. Cada fase é uma branch (GitHub Flow, passo 14) e um PR.
+
+### Fase 1: Ingestão (`feature/ingest`)
+
+**Objetivo:** `POST /repos` recebe o link de um repositório, clona, filtra os arquivos de documentação e devolve um `repo_id`.
+
+Plano:
+
+- [x] 1.1 App FastAPI + `GET /health`
+- [ ] 1.2 Clone do repositório (`git` via `subprocess`, `--depth 1`, guarda `commit_sha`)
+- [ ] 1.3 Filtro de arquivos de documentação
+- [ ] 1.4 Rota `POST /repos` (DTOs de entrada/saída)
+- [ ] 1.5 Persistência mínima dos metadados do repo
+
+Chunking e embeddings ficam para a Fase 2 (RAG).
+
+#### 1.1 App FastAPI + `GET /health`
+
+**Estrutura** (hexagonal: `api/` é o adapter de entrada):
+
+```
+src/assistente_faq/
+├── main.py           # cria o app e registra os routers
+└── api/
+    ├── __init__.py
+    └── health.py     # rota GET /health
+```
+
+**`api/health.py`:**
+
+```python
+from fastapi import APIRouter
+from pydantic import BaseModel
+
+router = APIRouter(tags=["health"])
+
+
+class HealthResponse(BaseModel):
+    status: str
+
+
+@router.get("/health")
+def health() -> HealthResponse:
+    return HealthResponse(status="ok")
+```
+
+**`main.py`:**
+
+```python
+from fastapi import FastAPI
+
+from assistente_faq.api import health
+
+app = FastAPI(title="Assistente FAQ IA", version="0.1.0")
+
+app.include_router(health.router)
+```
+
+**Conceitos:**
+
+- **`APIRouter`** → "mini app" com um grupo de rotas; `tags` agrupa no Swagger. Cada grupo (`health`, `repos`, `evals`) fica no seu arquivo em `api/`; o `main.py` só monta as peças com `include_router`.
+- **`HealthResponse(BaseModel)`** → DTO de saída: valida, serializa e documenta a resposta.
+- **`-> HealthResponse`** → o FastAPI usa a anotação de retorno como `response_model`.
+- **`def` vs `async def`** → sem I/O, `def` basta (o FastAPI roda em thread pool, sem bloquear). `async def` quando houver `await`.
+- **Import absoluto** (`from assistente_faq.api import health`) → funciona igual no servidor e nos testes, porque o pacote está instalado no `.venv`.
+
+**Rodar:**
+
+```bash
+uv run fastapi dev src/assistente_faq/main.py
+```
+
+- `fastapi dev` → servidor com **auto-reload** (reinicia ao salvar arquivos).
+- O FastAPI achou o app pelo pacote instalado: `Using import string: assistente_faq.main:app`.
+- `http://127.0.0.1:8000/health` → `{"status":"ok"}`
+- `http://127.0.0.1:8000/docs` → Swagger gerado automaticamente.
+
+**Pendente:** teste `tests/api/test_health.py` com o `TestClient` do FastAPI (faz requests sem subir servidor):
+
+```python
+from fastapi.testclient import TestClient
+
+from assistente_faq.main import app
+
+client = TestClient(app)
+
+
+def test_should_return_ok_status() -> None:
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
 ```
