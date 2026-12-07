@@ -633,7 +633,36 @@ git switch main && git pull               # traz o merge
 git branch -d feature/<nome>              # apaga a branch local
 ```
 
-**Proteção da `main`** (bloquear push direto no GitHub): opcional em projeto solo — pendente de decisão.
+**Proteção da `main`** (branch protection no GitHub) — ativada:
+
+| Regra | Valor | Efeito |
+|---|---|---|
+| Exigir Pull Request | sim, **0 aprovações** | push direto na `main` é rejeitado; 0 porque em projeto solo o autor não pode aprovar o próprio PR |
+| Incluir administradores (`enforce_admins`) | sim | a regra vale também para o dono do repo |
+| Force push | bloqueado | ninguém reescreve o histórico da `main` |
+| Apagar a branch | bloqueado | a `main` não pode ser deletada |
+| Status checks obrigatórios | nenhum (por enquanto) | quando houver CI, exigir ruff + basedpyright + pytest |
+
+Configurada via API:
+
+```bash
+gh api -X PUT repos/claudiosoaresdev/assistente-faq-ia/branches/main/protection --input protection.json
+```
+
+```json
+{
+  "required_status_checks": null,
+  "enforce_admins": true,
+  "required_pull_request_reviews": { "required_approving_review_count": 0 },
+  "restrictions": null,
+  "allow_force_pushes": false,
+  "allow_deletions": false
+}
+```
+
+Ou pela interface: *Settings → Branches → Add branch protection rule*.
+
+Consequência: o ajuste de hash no CHANGELOG (que antes era um commit direto na `main`) agora vai junto do PR seguinte.
 
 ### 15. Reproduzindo o ambiente (para quem clonar o projeto)
 

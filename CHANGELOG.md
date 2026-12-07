@@ -11,6 +11,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 ## [Unreleased]
 
 ### Changed
+- Branch `main` protegida no GitHub: exige PR (0 aprovações), vale para admins, bloqueia force push e exclusão.
 - README documenta o passo 14 (estratégia de branches: GitHub Flow, nomes de branch, merge commit).
 - [`20e1c43`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/20e1c434e8ef1848fa6e3cd7ef71eb55cfafd087) — README documenta o passo 13 (basedpyright no terminal, modo `standard`).
 - [`ebd61c8`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/ebd61c8fe6a7d58feb6a70d79d87274e9d373048) — basedpyright fixado no modo `standard` (`typeCheckingMode`).
