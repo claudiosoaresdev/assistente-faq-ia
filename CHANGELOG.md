@@ -11,10 +11,17 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 ## [Unreleased]
 
 ### Changed
+- README documenta o passo 10 (configuração e segredos, troca para Gemini, basedpyright) e o `.gitignore` atualizado.
+- [`a948881`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/a948881f37fb836e3d2d88f072ffa6eb91b0a452) — LLM trocado de OpenAI para **Google Gemini** (`gemini-3.5-flash-lite`, free tier): variáveis `GEMINI_API_KEY` e `GEMINI_MODEL`.
+- [`18b0a80`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/18b0a80f56085b6f2a28f161a29e0f50120538af) — `[tool.basedpyright]` no `pyproject.toml` aponta para o `.venv` do projeto.
+- [`afbb83f`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/afbb83f51eb525be2e1701171854254313d31a8b) — `.gitignore` passa a ignorar `.env`, `.env.*` (exceto `.env.example`) e `data/`.
+- [`77ffd57`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/77ffd57d7d4b3ca648762f5c963afe7adb42d4d6) — Itens do `CHANGELOG.md` com link para o commit no GitHub.
 - [`d43a223`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/d43a223a344ee7f1fc16be27a0be8b37346d91b4) — Itens do `CHANGELOG.md` passam a referenciar o hash do commit.
 - [`35bfcc0`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/35bfcc0c7b935069ef72977cd6701426e4907d52) — `.gitignore` passa a ignorar `.vscode/` (configurações pessoais do editor).
 
 ### Added
+- [`a948881`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/a948881f37fb836e3d2d88f072ffa6eb91b0a452) — Módulo `core` com `Settings` (`pydantic-settings`) e `get_settings()` com `@lru_cache`; `.env.example` versionado.
+- [`4358251`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/435825123a0c4e040323f6850cc1434ee51bdf64) — Dependência `pydantic-settings`.
 - [`c27698c`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/c27698ce40b30fc81bc7ffaa58ece1960ef9a586) — `CHANGELOG.md` seguindo Keep a Changelog 1.1.0 + SemVer 2.0.0.
 - [`86e3778`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/86e3778312510a4d523ad6027549fed0c7c29d18) — Layout `src/assistente_faq` com pacote instalável via `uv_build` (`[build-system]` e `module-name` no `pyproject.toml`).
 - [`116ec24`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/116ec2438f89704a6e25c6ec44bc819d00058a6e) — Documentação da arquitetura no `README.md`: monolito modular + hexagonal (Ports & Adapters), padrões e regra de dependência.

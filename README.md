@@ -16,13 +16,14 @@ Assistente de perguntas e respostas sobre documentação real de projetos open s
 |---|---|
 | Linguagem | Python **3.13** |
 | Gerenciador | **uv** (`.python-version` + `pyproject.toml` + `uv.lock`) |
-| LLM | OpenAI, modelo mais barato (nome exato a confirmar na doc da OpenAI) |
+| LLM | **Google Gemini** via API (free tier / mais barato que OpenAI); modelo definido em `GEMINI_MODEL` |
 | Banco de vetores | **numpy** atrás de uma interface `VectorStore` (`add()`, `search()`); migração futura para **pgvector** |
 | Repositório | Genérico — a API aceita qualquer repo |
 | Dataset de avaliação | Injetado via API, vinculado a um repo e a um `commit_sha` fixo |
 | Framework da API | **FastAPI** |
 | Arquitetura | **Monolito modular** + **Hexagonal (Ports & Adapters)** |
 | Layout | **`src/assistente_faq`** (pacote instalável via `uv_build`) |
+| Configuração | **`pydantic-settings`** lendo `.env` (modelo versionado em `.env.example`) |
 
 ### Pendentes
 
@@ -31,7 +32,7 @@ Assistente de perguntas e respostas sobre documentação real de projetos open s
 - [x] Framework da API: FastAPI
 - [x] Estilo arquitetural: monolito modular + hexagonal
 - [x] Layout de pastas: `src/assistente_faq`
-- [ ] Configuração e segredos (`.env` + `pydantic-settings`)
+- [x] Configuração e segredos: `pydantic-settings` + `.env`
 - [ ] Estratégia de branches no Git
 - [ ] Qualidade: linter/formatter (`ruff`), type checker (`mypy`), testes (`pytest`)
 - [ ] Persistência local (`data/` fora do git: repos clonados, vetores, resultados)
@@ -115,7 +116,7 @@ uv python list --only-installed
 Escolhido **Python 3.13**:
 
 - já é o `python3` padrão da máquina;
-- estável e suportado por todas as libs previstas (FastAPI, numpy, openai);
+- estável e suportado por todas as libs previstas (FastAPI, numpy, google-genai);
 - 3.14 é muito recente — risco de alguma dependência ainda não ter suporte.
 
 Se a versão não estiver instalada, o uv baixa sozinho:
@@ -185,7 +186,7 @@ Cada comando atualiza `pyproject.toml` e `uv.lock` juntos.
 
 ### 6. .gitignore
 
-Gerado pelo `uv init` (com a seção `Editor` adicionada depois):
+Gerado pelo `uv init`, com as seções `Editor`, `Secrets` e `Dados locais` adicionadas depois:
 
 ```gitignore
 # Python-generated files
@@ -200,8 +201,18 @@ wheels/
 .venv             # recriável com `uv sync`
 
 # Editor
-.vscode/          # configurações pessoais do editor (adicionado manualmente)
+.vscode/          # configurações pessoais do editor
+
+# Secrets (manter apenas o modelo versionado)
+.env              # valores reais: chaves de API
+.env.*            # variações (.env.local, .env.prod...)
+!.env.example     # exceção: o modelo vai para o git
+
+# Dados locais (repos clonados, vetores, resultados)
+data/
 ```
+
+A exceção `!` precisa vir **depois** da regra que ela anula. Para conferir qual regra se aplica a um arquivo: `git check-ignore -v <arquivo>`.
 
 O que **vai** para o git e o que **não vai**:
 
@@ -209,8 +220,9 @@ O que **vai** para o git e o que **não vai**:
 |---|---|
 | `pyproject.toml` | `.venv/` |
 | `uv.lock` | `__pycache__/` |
-| `.python-version` | `.env` (segredos) — *a adicionar* |
-| `.gitignore`, `README.md`, código | `data/` (repos clonados, vetores) — *a adicionar* |
+| `.python-version` | `.env` (segredos) |
+| `.gitignore`, `README.md`, código | `data/` (repos clonados, vetores) |
+| `.env.example` | |
 | | `.vscode/` (config pessoal do editor) |
 
 ### 7. Framework da API: FastAPI
@@ -224,7 +236,7 @@ Comparação considerada:
 | Async | nativo | limitado | parcial |
 | Peso | leve | leve | pesado |
 
-Escolhido **FastAPI**: Pydantic valida o dataset de perguntas sem código manual, async ajuda nas chamadas de I/O (OpenAI, clone de repo) e `/docs` serve de interface para testar as rotas.
+Escolhido **FastAPI**: Pydantic valida o dataset de perguntas sem código manual, async ajuda nas chamadas de I/O (Gemini, clone de repo) e `/docs` serve de interface para testar as rotas.
 
 Instalação (no projeto, não no sistema):
 
@@ -261,16 +273,16 @@ Estrutura de pastas   → como isso aparece no código
 **Conceitos:**
 
 - **Port** → interface que o núcleo precisa (ex.: `VectorStore`, `Embedder`, `LLM`). Em Python, um `typing.Protocol`.
-- **Adapter** → implementação concreta de um port (ex.: `NumpyVectorStore`, `OpenAILLM`).
+- **Adapter** → implementação concreta de um port (ex.: `NumpyVectorStore`, `GeminiLLM`).
 - **Adapter de entrada** → quem chama o núcleo (rotas FastAPI).
-- **Adapter de saída** → o que o núcleo chama (OpenAI, git, numpy, disco).
+- **Adapter de saída** → o que o núcleo chama (Gemini, git, numpy, disco).
 
 **Padrões que acompanham:**
 
 | Padrão | Onde |
 |---|---|
 | Strategy | trocar `VectorStore`, `Embedder`, métrica de avaliação |
-| Adapter | envolver SDK OpenAI, git, numpy |
+| Adapter | envolver SDK do Gemini, git, numpy |
 | Repository | persistir repos, datasets, resultados de eval |
 | Pipeline | ingestão: clone → filtro → chunk → embed → store |
 | Dependency Injection | `Depends()` do FastAPI entrega a implementação certa |
@@ -291,7 +303,7 @@ src/assistente_faq/
 └── main.py               # cria o app FastAPI
 ```
 
-**Regra de dependência:** sempre aponta para dentro. `adapters` importa `ports`, nunca o contrário. O núcleo (`service.py`) não importa `openai`, `numpy` nem `fastapi`.
+**Regra de dependência:** sempre aponta para dentro. `adapters` importa `ports`, nunca o contrário. O núcleo (`service.py`) não importa `google.genai`, `numpy` nem `fastapi`.
 
 ### 9. Layout `src/` e pacote instalável
 
@@ -339,11 +351,89 @@ Alternativa para projetos novos: `uv init --package` já cria o layout `src/` e 
 
 As pastas dos módulos (`api/`, `ingest/`, `rag/`, `eval/`, `core/`) serão criadas conforme o desenvolvimento.
 
-### 10. Reproduzindo o ambiente (para quem clonar o projeto)
+### 10. Configuração e segredos
+
+**Problema:** chave de API, nome do modelo e caminhos variam por ambiente — e a chave é secreta. Nada disso pode ficar fixo no código, e a chave nunca pode ir para o git (o repo é público).
+
+**Solução em 4 peças:**
+
+| Peça | Papel |
+|---|---|
+| `.env` | valores reais, local, **ignorado** pelo git |
+| `.env.example` | modelo sem valores, **versionado** — documenta as variáveis |
+| `pydantic-settings` | lê variáveis de ambiente + `.env`, converte e valida os tipos |
+| `.gitignore` | ignora `.env`, `.env.*` e `data/` (ver passo 6) |
+
+**Ordem importa:** atualizar o `.gitignore` **antes** de criar o `.env`, para um `git add .` não subir a chave.
+
+```bash
+uv add pydantic-settings       # desde o Pydantic v2, settings é um pacote separado
+cp .env.example .env           # depois preencher os valores reais
+git status                     # .env NÃO pode aparecer
+```
+
+**Variáveis:**
+
+| Variável | Campo | Tipo | Observação |
+|---|---|---|---|
+| `GEMINI_API_KEY` | `gemini_api_key` | `SecretStr` | mascarada em `print`/logs; valor real só com `.get_secret_value()` |
+| `GEMINI_MODEL` | `gemini_model` | `str` | `gemini-3.5-flash-lite` (free tier) |
+| `DATA_DIR` | `data_dir` | `Path` | padrão `data` |
+
+O nome da variável vira o campo em snake_case, sem diferenciar maiúsculas/minúsculas. Prioridade: variável de ambiente do processo > `.env` > valor padrão.
+
+**Código:** `src/assistente_faq/core/config.py`
+
+- `Settings(BaseSettings)` com `model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")`.
+- `get_settings()` decorada com `@lru_cache`: lê e valida o `.env` uma vez só e devolve sempre a mesma instância. Função (e não variável global) para não criar a configuração no `import` e permitir trocar nos testes (`get_settings.cache_clear()`).
+- Os demais módulos não leem variáveis de ambiente diretamente; recebem a configuração de `get_settings()`.
+
+**Decisão sobre valores padrão:** campos sem padrão fazem a app **falhar cedo** (`ValidationError` na inicialização) se a variável faltar. Neste momento os campos `gemini_api_key` e `gemini_model` têm padrão vazio (`""`): a app sobe sem eles e o erro só aparece na primeira chamada ao Gemini.
+
+**Teste:**
+
+```bash
+uv run python -c "from assistente_faq.core.config import get_settings; s = get_settings(); print(s.gemini_model, s.gemini_api_key, s.data_dir)"
+# → gemini-3.5-flash-lite ********** data
+```
+
+#### Troca de LLM: OpenAI → Google Gemini
+
+Decisão revista: Gemini tem **free tier** pela API (entrada e saída gratuitas nos modelos Flash-Lite), enquanto a OpenAI é paga.
+
+| Modelo | Free tier | Pago (entrada / saída por 1M tokens) |
+|---|---|---|
+| Gemini 3.5 Flash-Lite | ✅ | $0,30 / $2,50 |
+| Gemini 3.1 Flash-Lite | ✅ | $0,25 / $1,50 |
+| Gemini 2.5 Flash-Lite | ✅ | $0,10 / $0,40 |
+
+Escolhido **`gemini-3.5-flash-lite`** (estável, mais recente com free tier). Chave gerada no [Google AI Studio](https://aistudio.google.com/) → *Get API key*.
+
+Cuidados do free tier:
+
+- **Rate limits** (requisições/minuto, tokens/minuto, requisições/dia) variam por modelo e mudam — conferir em AI Studio → *Rate limits*.
+- Avaliação com LLM-juiz faz ~100 chamadas por rodada → pode precisar de pausa/retry.
+- No free tier o Google pode usar os dados para melhorar os produtos (ok para documentação pública).
+- Só o modo *Standard* tem free tier; cache de contexto e grounding com Google Search não.
+
+Fontes: [preços](https://ai.google.dev/gemini-api/docs/pricing), [rate limits](https://ai.google.dev/gemini-api/docs/rate-limits), [Gemini 3.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite).
+
+#### Editor: basedpyright usando o `.venv`
+
+O editor acusava `Não foi possível resolver a importação "pydantic_settings"` mesmo com o pacote instalado: o basedpyright olhava para outro Python. Correção versionada no `pyproject.toml`:
+
+```toml
+[tool.basedpyright]
+venvPath = "."
+venv = ".venv"
+```
+
+### 11. Reproduzindo o ambiente (para quem clonar o projeto)
 
 ```bash
 git clone <url-do-projeto>
 cd assistente-faq-ia
 uv sync
+cp .env.example .env          # preencher GEMINI_API_KEY e GEMINI_MODEL
 uv run python --version
 ```
