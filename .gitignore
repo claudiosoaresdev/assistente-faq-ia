@@ -11,3 +11,11 @@ wheels/
 
 # Editor
 .vscode/
+
+# Secrets (manter apenas o modelo versionado)
+.env
+.env.*
+!.env.example
+
+# Dados locais (repos clonados, vetores, resultados)
+data/
