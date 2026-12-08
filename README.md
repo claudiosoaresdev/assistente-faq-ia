@@ -690,7 +690,7 @@ Plano:
 
 - [x] 1.1 App FastAPI + `GET /health`
 - [x] 1.2 Clone do repositório (`git` via `subprocess`, `--depth 1`, guarda `commit_sha`)
-- [ ] 1.3 Filtro de arquivos de documentação
+- [x] 1.3 Filtro de arquivos de documentação (`.md`/`.mdx`/`.rst`/`.txt`, ignora pastas de build/deps)
 - [ ] 1.4 Rota `POST /repos` (DTOs de entrada/saída)
 - [ ] 1.5 Persistência mínima dos metadados do repo
 
@@ -905,3 +905,67 @@ uv run pytest -v     # 15 passed
 ```
 
 **Lint `I001`** (bloco de imports): faltava a segunda linha em branco entre os imports e o `@dataclass` — PEP 8 pede 2 antes de definições de topo. Correção automática (`[*]` na mensagem): `uv run ruff check --fix`.
+
+#### 1.3 Filtro de arquivos de documentação
+
+**Estrutura:** função pura (sem port: não depende de nada externo, só do filesystem).
+
+```
+src/assistente_faq/ingest/
+└── doc_filter.py     # find_doc_files(root) -> list[Path]
+tests/ingest/
+└── test_doc_filter.py
+```
+
+**`ingest/doc_filter.py`:**
+
+```python
+import os
+from pathlib import Path
+
+DOC_EXTENSIONS = frozenset({".md", ".mdx", ".rst", ".txt"})
+IGNORED_DIRS = frozenset({".git", "node_modules", ".venv", "venv", "dist", "build", "__pycache__"})
+MAX_FILE_BYTES = 1_000_000
+
+
+def find_doc_files(root: Path) -> list[Path]:
+    found: list[Path] = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in IGNORED_DIRS]
+        for name in filenames:
+            path = Path(dirpath) / name
+            if path.suffix.lower() not in DOC_EXTENSIONS:
+                continue
+            if path.is_symlink() or path.stat().st_size > MAX_FILE_BYTES:
+                continue
+            found.append(path.relative_to(root))
+    return sorted(found)
+```
+
+| Detalhe | Por quê |
+|---|---|
+| `frozenset` | consulta `in` em O(1) e conjunto imutável |
+| `os.walk` + `dirnames[:] = ...` | altera a lista **no lugar** → o `os.walk` nem entra nas pastas ignoradas (`dirnames = ...` não teria efeito); mais rápido que `rglob` com `node_modules` |
+| `.suffix.lower()` | aceita `README.MD` |
+| `is_symlink()` | segurança: repo é de terceiros; symlink pode apontar para fora (ex.: `/etc/passwd`) |
+| `MAX_FILE_BYTES` (~1 MB) | pula arquivos gerados/gigantes que só gastariam embedding |
+| `relative_to(root)` | caminho relativo para citar a fonte na resposta |
+| `sorted(...)` | ordem determinística → testes e avaliação reproduzíveis |
+
+**Testes (`tests/ingest/test_doc_filter.py`)** — usam `tmp_path` para montar um repo falso; helper `write()` cria pastas intermediárias e o arquivo.
+
+| Teste | Verifica |
+|---|---|
+| `test_should_include_doc_extensions` (×5) | `.md`, `.mdx`, `.rst`, `.txt` e `.MD` maiúsculo entram |
+| `test_should_ignore_non_doc_extensions` (×4) | `.py`, `.js`, `.png` e arquivo sem extensão ficam de fora |
+| `test_should_skip_ignored_directories` (×5) | `.git`, `node_modules`, `.venv`, `dist`, `build` são podadas |
+| `test_should_return_paths_relative_to_root` | caminho relativo à raiz do repo |
+| `test_should_return_sorted_paths` | lista ordenada |
+| `test_should_skip_files_larger_than_limit` | borda: `MAX_FILE_BYTES + 1` é ignorado |
+| `test_should_skip_symlinks` | link para arquivo fora do repo é ignorado |
+
+```bash
+uv run pytest -v     # 33 passed (18 do filtro)
+```
+
+**Formatação:** o editor salvou com 2 espaços e sem a linha final; `uv run ruff format src tests` corrigiu antes do commit.

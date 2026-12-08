@@ -11,7 +11,8 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 ## [Unreleased]
 
 ### Changed
-- README documenta a Fase 1.2 (clone do repositório: port, adapter, segurança e testes).
+- README documenta a Fase 1.3 (filtro de arquivos de documentação e testes).
+- [`0162ff9`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/0162ff92b318864380f6328c27dea0d02f657d6b) — README documenta a Fase 1.2 (clone do repositório: port, adapter, segurança e testes).
 - [`cfd07de`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/cfd07de0bdef158b864ba0ffb23ab24a9d9caedb) — README documenta o teste do `/health` e a formatação ao salvar no editor.
 - [`6acdab3`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/6acdab3069dd784f6f86cb3d9872b0200a2abcad) — README documenta a Fase 1.1 (app FastAPI + `GET /health`) e o comando `fastapi dev`.
 - [`a1ab30d`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/a1ab30d14daecc20cbd47942ad6b559c8f1ea181) — Branch `main` protegida no GitHub: exige PR (0 aprovações), vale para admins, bloqueia force push e exclusão.
@@ -31,6 +32,8 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 - [`35bfcc0`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/35bfcc0c7b935069ef72977cd6701426e4907d52) — `.gitignore` passa a ignorar `.vscode/` (configurações pessoais do editor).
 
 ### Added
+- [`a1c4254`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/a1c4254a4ea222db84eccb2eadd3924f0efa1de3) — Testes do filtro de documentação: extensões aceitas/ignoradas, pastas podadas, caminho relativo, ordenação, limite de tamanho e symlink.
+- [`a51e4c4`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/a51e4c45d933b5570d13f283fea9a1b39d34c0aa) — `find_doc_files` em `ingest/doc_filter.py`: `.md`/`.mdx`/`.rst`/`.txt`, ignora pastas de build/deps, symlinks e arquivos acima de ~1 MB; caminhos relativos e ordenados.
 - [`5f2f5f1`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/5f2f5f18e15250b18f3ae631ecf2d04a0b5530d5) — Testes do `GitRepoFetcher` com `subprocess.run` falso: URLs inválidas, argumentos do clone, SHA, prompt de credenciais e falha do git.
 - [`ea2f046`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/ea2f0461c8a17ac98409f8de0de34d4cf23a3de8) — `GitRepoFetcher`: clone raso (`--depth 1`) via `subprocess`, só `https://`, timeout de 120s, sem prompt de credenciais; retorna o `commit_sha`.
 - [`1317910`](https://github.com/claudiosoaresdev/assistente-faq-ia/commit/13179105aeb5f289b24d662bad9f30174b5a9c3b) — Port `RepoFetcher` (`Protocol`) e `ClonedRepo` (`dataclass` imutável) em `ingest/ports.py`.
