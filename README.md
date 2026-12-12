@@ -85,7 +85,7 @@ Assistente de perguntas e respostas sobre documentação real de projetos open s
 - [x] 1.3 Filtro de arquivos de documentação (`find_doc_files`)
 - [x] Refatoração: organizar `ingest/` em `models`, `ports`, `adapters/` e regras
 - [x] 1.4 Rota `POST /repos` com DTOs e tradução de erros em HTTP 4xx
-- [ ] 1.5 Persistência mínima dos metadados (`repo_id`, url, sha, path)
+- [x] 1.5 Persistência mínima dos metadados (`repo_id`, url, sha, path)
 
 **Fase 2: RAG (planejada):**
 
@@ -756,7 +756,7 @@ Plano:
 - [x] 1.3 Filtro de arquivos de documentação (`.md`/`.mdx`/`.rst`/`.txt`, ignora pastas de build/deps)
 - [x] Refatoração: organizar `ingest/` antes do 1.4 (ver abaixo)
 - [x] 1.4 Rota `POST /repos` (DTOs de entrada/saída)
-- [ ] 1.5 Persistência mínima dos metadados do repo
+- [x] 1.5 Persistência mínima dos metadados do repo
 
 Chunking e embeddings ficam para a Fase 2 (RAG).
 
@@ -1138,5 +1138,57 @@ tests/api/
 
 ```bash
 uv run pytest tests/api -v     # 5 passed (1 do /health + 4 do /repos)
-uv run pytest -q               # 42 passed
+uv run pytest -q               # 50 passed
 ```
+
+#### 1.5 Persistência mínima dos metadados
+
+**Objetivo:** guardar os metadados de cada repo clonado (`repo_id`, `url`, `commit_sha`, `path`) em disco, sem banco de dados.
+
+**Decisão:** um arquivo JSON por repo, dentro da pasta do próprio clone. Não há arquivo compartilhado, então dois pedidos não disputam a mesma escrita. A pasta `data/` já está no `.gitignore`.
+
+```
+data/repos/<repo_id>/
+├── (arquivos do clone)
+└── metadata.json        # gravado pelo JsonRepoStore
+```
+
+**Estrutura:**
+
+```
+src/assistente_faq/ingest/
+├── ports.py                  # + RepoStore (Protocol): save(repo), get(repo_id)
+├── service.py                # ingest() grava o repo depois do clone
+└── adapters/
+    └── json_store.py         # JsonRepoStore: lê e grava metadata.json
+src/assistente_faq/api/
+└── dependencies.py           # get_repos_dir() e _build_ingest_service() com o store
+tests/ingest/
+├── test_service.py           # + test_should_save_repo_metadata_after_clone
+└── adapters/
+    └── test_json_store.py
+```
+
+| Detalhe | Por quê |
+|---|---|
+| `RepoStore` é um `Protocol` | o service depende do contrato, não do JSON; trocar por SQLite depois não mexe no service |
+| `save` cria a pasta se não existir | o clone já cria, mas o store não depende disso |
+| `get` valida o `repo_id` com regex (32 hex) | um id como `../etc` não consegue sair da pasta `repos/` |
+| `get` devolve `None` quando não acha | quem chama decide o que responder (404 quando existir a rota) |
+| `path` salvo como texto | `Path` não vira JSON direto; na leitura volta com `Path(...)` |
+
+**Testes:**
+
+| Teste | Verifica |
+|---|---|
+| `test_should_save_and_get_repo` | o repo salvo volta igual |
+| `test_should_write_metadata_json_in_repo_folder` | o arquivo existe na pasta do repo com o SHA |
+| `test_should_return_none_for_unknown_id` | id que não existe devolve `None` |
+| `test_should_return_none_for_invalid_id` (×4) | `../etc`, maiúsculas, tamanhos errados ficam de fora |
+| `test_should_save_repo_metadata_after_clone` | o service grava o repo após o clone |
+
+```bash
+uv run pytest -q               # 50 passed
+```
+
+**Ainda não coberto:** rota `GET /repos/{repo_id}` para ler o repo pela API. Fica para decidir.

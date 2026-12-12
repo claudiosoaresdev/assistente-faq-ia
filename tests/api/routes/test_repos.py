@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from assistente_faq.api.dependencies import get_ingest_service
 from assistente_faq.ingest.adapters.git_fetcher import GitRepoFetcher
+from assistente_faq.ingest.adapters.json_store import JsonRepoStore
 from assistente_faq.ingest.models import ClonedRepo
 from assistente_faq.ingest.ports import RepoFetcher
 from assistente_faq.ingest.service import RepoIngestService
@@ -33,7 +34,8 @@ def client() -> Iterator[TestClient]:
 
 
 def use_fetcher(fetcher: RepoFetcher, tmp_path: Path) -> None:
-    service = RepoIngestService(fetcher, tmp_path)
+    repos_dir = tmp_path / "repos"
+    service = RepoIngestService(fetcher, JsonRepoStore(repos_dir), repos_dir)
     app.dependency_overrides[get_ingest_service] = lambda: service
 
 
