@@ -29,27 +29,88 @@ Assistente de perguntas e respostas sobre documentação real de projetos open s
 | Type checker | **basedpyright** (dependência de dev), modo `standard` |
 | Branches | **GitHub Flow**: `main` estável + branch por mudança + PR com merge commit |
 
-### Pendentes
+### Checklist do projeto
 
-**Setup (antes do primeiro código):**
+**Ambiente e ferramentas:**
 
-- [x] Framework da API: FastAPI
-- [x] Estilo arquitetural: monolito modular + hexagonal
-- [x] Layout de pastas: `src/assistente_faq`
-- [x] Configuração e segredos: `pydantic-settings` + `.env`
-- [x] Estratégia de branches: GitHub Flow
-- [x] Linter/formatter: `ruff`
-- [x] Testes: `pytest`
-- [x] Type checker no terminal: `basedpyright` (modo `standard`)
-- [ ] Persistência local (`data/` fora do git: repos clonados, vetores, resultados)
+- [x] 1. Instalar e entender o `uv`
+- [x] 2. Escolher Python 3.13 (`.python-version`)
+- [x] 3. Iniciar o projeto (`uv init`)
+- [x] 4. Criar o venv (`uv sync`)
+- [x] 5. Gerenciar dependências (`uv add`, `--dev`)
+- [x] 6. Configurar o `.gitignore`
 
-**Na fase correspondente:**
+**Framework e arquitetura:**
 
-- [ ] Embeddings (modelo local vs API)
-- [ ] Estratégia de chunking
-- [ ] Prompt do RAG
-- [ ] Métrica de acerto (LLM-juiz, similaridade semântica ou keywords)
-- [ ] Repo de referência para as 50 perguntas (versão fixa)
+- [x] 7. Escolher e instalar FastAPI
+- [x] 8. Definir arquitetura: monolito modular + hexagonal
+- [x] 9. Organizar o layout `src/assistente_faq`
+
+**Configuração:**
+
+- [x] 10. Configurar segredos e settings (`pydantic-settings` + `.env`, troca para Gemini)
+
+**Qualidade:**
+
+- [x] 11. Lint e formatação com ruff
+- [x] 12. Testes com pytest (`test_should_...`)
+- [x] 13. Type checker com basedpyright (modo `standard`)
+
+**Git e colaboração:**
+
+- [x] 14. Estratégia GitHub Flow
+- [x] Criar o repositório público no GitHub
+- [x] Proteger a `main` (exige PR, vale para admins, sem force push)
+- [x] Fechar o PR de documentação do GitHub Flow (#1, mergeado)
+- [x] Manter o CHANGELOG a cada commit
+- [x] Abrir o PR `feature/ingest` → `main` ao final da Fase 1 ([#2](https://github.com/claudiosoaresdev/assistente-faq-ia/pull/2))
+
+**Reprodução:**
+
+- [x] 15. Documentar como reproduzir o ambiente
+
+**Decisões do projeto:**
+
+- [x] Linguagem, gerenciador, framework, arquitetura e layout
+- [x] LLM: Google Gemini (`gemini-3.5-flash-lite`)
+- [x] Banco de vetores: numpy atrás de `VectorStore`, pgvector depois
+- [x] Repositório alvo genérico
+- [x] Dataset de avaliação injetado via API, vinculado a `commit_sha`
+- [x] Persistência local: `data/` fora do git, com repos clonados e metadados (1.5)
+- [ ] Persistência local: vetores (Fase 2)
+- [ ] Persistência local: resultados de avaliação (Fase 3)
+
+**Fase 1: Ingestão:**
+
+- [x] 1.1 App FastAPI + `GET /health`
+- [x] 1.2 Clone do repositório (`GitRepoFetcher`, `--depth 1`, `commit_sha`)
+- [x] 1.3 Filtro de arquivos de documentação (`find_doc_files`)
+- [x] Refatoração: organizar `ingest/` em `models`, `ports`, `adapters/` e regras
+- [x] 1.4 Rota `POST /repos` com DTOs e tradução de erros em HTTP 4xx
+- [x] 1.5 Persistência mínima dos metadados (`repo_id`, url, sha, path)
+
+**Fase 2: RAG (planejada):**
+
+- [ ] Decidir embeddings (Gemini ou modelo local)
+- [ ] Decidir estratégia de chunking
+- [ ] Implementar o `VectorStore` com numpy
+- [ ] Pipeline: chunk → embedding → armazenamento
+- [ ] Escrever o prompt do RAG
+- [ ] Rota de pergunta com resposta e fontes
+
+**Fase 3: Avaliação (planejada):**
+
+- [ ] Decidir a métrica de acerto (LLM-juiz, similaridade ou keywords)
+- [ ] Escolher o repo de referência em versão fixa
+- [ ] Escrever as 50 perguntas com respostas esperadas
+- [ ] Rota para injetar o dataset via API
+- [ ] Calcular a taxa de acerto
+- [ ] Gerar o relatório de erros
+
+**Opcional:**
+
+- [ ] Preencher a `description` no `pyproject.toml`
+- [ ] Teste de integração de clone real, marcado como `network`
 
 ## Arquitetura (planejada)
 
@@ -298,14 +359,18 @@ Estrutura de pastas   → como isso aparece no código
 
 ```
 src/assistente_faq/
-├── api/                  # adapter de entrada (HTTP)
+├── api/                  # adapter de entrada (HTTP): routes/, schemas/, dependencies, errors
 ├── ingest/               # clone, filtro, chunking
+│   ├── models.py         # dados (ClonedRepo)
+│   ├── ports.py          # contratos (RepoFetcher)
+│   ├── doc_filter.py     # regra pura: quais arquivos são documentação
+│   └── adapters/         # implementações (git_fetcher.py)
 ├── rag/
 │   ├── ports.py          # Protocols
 │   ├── service.py        # núcleo
 │   └── adapters/         # implementações
 ├── eval/                 # runner + métricas (strategies)
-├── core/                 # config, wiring de DI, modelos compartilhados
+├── core/                 # config (settings)
 └── main.py               # cria o app FastAPI
 ```
 
@@ -675,4 +740,459 @@ uv run python --version
 uv run pytest                 # testes
 uv run ruff check             # lint
 uv run basedpyright           # tipos
+uv run fastapi dev src/assistente_faq/main.py   # sobe a API em http://127.0.0.1:8000
 ```
+
+## Desenvolvimento
+
+Registro das fases de código. Cada fase é uma branch (GitHub Flow, passo 14) e um PR.
+
+### Fase 1: Ingestão (`feature/ingest`)
+
+**Status:** concluída. PR [#2](https://github.com/claudiosoaresdev/assistente-faq-ia/pull/2) aberto para `main` (merge commit, passo 14).
+
+**Objetivo:** `POST /repos` recebe o link de um repositório, clona, filtra os arquivos de documentação e devolve um `repo_id`.
+
+Plano:
+
+- [x] 1.1 App FastAPI + `GET /health`
+- [x] 1.2 Clone do repositório (`git` via `subprocess`, `--depth 1`, guarda `commit_sha`)
+- [x] 1.3 Filtro de arquivos de documentação (`.md`/`.mdx`/`.rst`/`.txt`, ignora pastas de build/deps)
+- [x] Refatoração: organizar `ingest/` antes do 1.4 (ver abaixo)
+- [x] 1.4 Rota `POST /repos` (DTOs de entrada/saída)
+- [x] 1.5 Persistência mínima dos metadados do repo
+
+Chunking e embeddings ficam para a Fase 2 (RAG).
+
+#### Refatoração: organização de `ingest/` (concluída)
+
+**Motivo:** o `ingest/` tinha modelo, contrato, adapter e regra pura no mesmo nível. Separar por papel deixa claro o que é dado, o que é contrato, o que fala com o mundo externo e o que é regra.
+
+**Estrutura alvo:**
+
+```
+src/assistente_faq/ingest/
+├── __init__.py
+├── models.py          # ClonedRepo (dados, sem dependências)
+├── ports.py           # RepoFetcher (Protocol)
+├── doc_filter.py      # regra pura: quais arquivos são documentação
+└── adapters/
+    ├── __init__.py
+    └── git_fetcher.py # GitRepoFetcher (subprocess)
+
+tests/ingest/
+├── test_doc_filter.py
+└── adapters/
+    └── test_git_fetcher.py
+```
+
+**Passos:**
+
+1. Criar `adapters/` e mover `git_fetcher.py` com `git mv`.
+2. Mover `ClonedRepo` de `ports.py` para `models.py`.
+3. Ajustar o import de `ClonedRepo` em `adapters/git_fetcher.py`.
+4. Mover `tests/ingest/test_git_fetcher.py` para `tests/ingest/adapters/`.
+5. Trocar o caminho do `monkeypatch` para `assistente_faq.ingest.adapters.git_fetcher.subprocess.run`.
+6. Rodar `uv run pytest` (33 testes) e `uv run ruff check`.
+
+**Commit:** separado, como `refactor(ingest): organiza pastas por papel (models, ports, adapters)`.
+
+**Por que o `monkeypatch` importa:** se o caminho da string não bater com o módulo novo, o teste passa a usar o `git` de verdade, sem falhar.
+
+Com o 1.5, entra o adapter de persistência em `adapters/` e um `service.py` no nível de `ingest/`, orquestrando clone, filtro e gravação.
+
+#### 1.1 App FastAPI + `GET /health`
+
+**Estrutura** (hexagonal: `api/` é o adapter de entrada):
+
+```
+src/assistente_faq/
+├── main.py           # cria o app e registra os routers
+└── api/
+    ├── __init__.py
+    └── health.py     # rota GET /health
+```
+
+**`api/health.py`:**
+
+```python
+from fastapi import APIRouter
+from pydantic import BaseModel
+
+router = APIRouter(tags=["health"])
+
+
+class HealthResponse(BaseModel):
+    status: str
+
+
+@router.get("/health")
+def health() -> HealthResponse:
+    return HealthResponse(status="ok")
+```
+
+**`main.py`:**
+
+```python
+from fastapi import FastAPI
+
+from assistente_faq.api import health
+
+app = FastAPI(title="Assistente FAQ IA", version="0.1.0")
+
+app.include_router(health.router)
+```
+
+**Conceitos:**
+
+- **`APIRouter`** → "mini app" com um grupo de rotas; `tags` agrupa no Swagger. Cada grupo (`health`, `repos`, `evals`) fica no seu arquivo em `api/`; o `main.py` só monta as peças com `include_router`.
+- **`HealthResponse(BaseModel)`** → DTO de saída: valida, serializa e documenta a resposta.
+- **`-> HealthResponse`** → o FastAPI usa a anotação de retorno como `response_model`.
+- **`def` vs `async def`** → sem I/O, `def` basta (o FastAPI roda em thread pool, sem bloquear). `async def` quando houver `await`.
+- **Import absoluto** (`from assistente_faq.api import health`) → funciona igual no servidor e nos testes, porque o pacote está instalado no `.venv`.
+
+**Rodar:**
+
+```bash
+uv run fastapi dev src/assistente_faq/main.py
+```
+
+- `fastapi dev` → servidor com **auto-reload** (reinicia ao salvar arquivos).
+- O FastAPI achou o app pelo pacote instalado: `Using import string: assistente_faq.main:app`.
+- `http://127.0.0.1:8000/health` → `{"status":"ok"}`
+- `http://127.0.0.1:8000/docs` → Swagger gerado automaticamente.
+
+**Teste:** `tests/api/routes/test_health.py` com o `TestClient` do FastAPI (usa `httpx`; chama o app direto, sem subir servidor nem abrir porta):
+
+```python
+from fastapi.testclient import TestClient
+
+from assistente_faq.main import app
+
+client = TestClient(app)
+
+
+def test_should_return_ok_status() -> None:
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+```
+
+```bash
+uv run pytest -v     # 5 passed (4 do config + 1 do health)
+```
+
+O pytest só coleta arquivos que começam com `test_` — `health_test.py` seria ignorado.
+
+**Formatação ao salvar:** o editor estava usando 2 espaços de indentação e, com o arquivo aberto, regravou a versão antiga por cima do `ruff format`. Solução: extensão Ruff (`charliermarsh.ruff`) com `editor.formatOnSave` no `settings.json` local (`.vscode/` é ignorado pelo git):
+
+```json
+"[python]": {
+  "editor.defaultFormatter": "charliermarsh.ruff",
+  "editor.formatOnSave": true
+}
+```
+
+#### 1.2 Clone do repositório
+
+**Estrutura** (hexagonal: `models.py` guarda os dados, `ports.py` define o contrato, `adapters/git_fetcher.py` é o adapter de saída):
+
+```
+src/assistente_faq/ingest/
+├── __init__.py
+├── models.py              # ClonedRepo (dados)
+├── ports.py               # Protocol RepoFetcher (contrato)
+└── adapters/
+    ├── __init__.py
+    └── git_fetcher.py     # GitRepoFetcher: git via subprocess
+tests/ingest/
+└── adapters/
+    └── test_git_fetcher.py
+```
+
+**`ingest/models.py`:**
+
+```python
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class ClonedRepo:
+    url: str
+    commit_sha: str
+    path: Path
+```
+
+**`ingest/ports.py`:**
+
+```python
+from pathlib import Path
+from typing import Protocol
+
+from assistente_faq.ingest.models import ClonedRepo
+
+
+class RepoFetcher(Protocol):
+    def fetch(self, url: str, destination: Path) -> ClonedRepo: ...
+```
+
+- **`@dataclass(frozen=True)`** → gera `__init__`, `__repr__` e `__eq__`; `frozen` torna imutável. `ClonedRepo` é objeto interno (não vem da rede), então `dataclass` basta — Pydantic fica para os DTOs da API.
+- **`Protocol`** → contrato por **tipagem estrutural**: qualquer classe com `fetch` de mesma assinatura satisfaz, sem herdar. O basedpyright confere.
+- **`...`** → corpo vazio, padrão em `Protocol`.
+- **`destination` como parâmetro** → quem chama decide a pasta; o adapter não conhece `Settings` e fica fácil de testar.
+
+**`ingest/adapters/git_fetcher.py`:**
+
+```python
+import os
+import subprocess
+from pathlib import Path
+from urllib.parse import urlparse
+
+from assistente_faq.ingest.models import ClonedRepo
+
+CLONE_TIMEOUT_SECONDS = 120
+
+
+class GitRepoFetcher:
+    def fetch(self, url: str, destination: Path) -> ClonedRepo:
+        self._validate_url(url)
+
+        subprocess.run(
+            ["git", "clone", "--depth", "1", "--", url, str(destination)],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=CLONE_TIMEOUT_SECONDS,
+            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+        )
+
+        result = subprocess.run(
+            ["git", "-C", str(destination), "rev-parse", "HEAD"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+
+        return ClonedRepo(url=url, commit_sha=result.stdout.strip(), path=destination)
+
+    @staticmethod
+    def _validate_url(url: str) -> None:
+        parsed = urlparse(url)
+        if parsed.scheme != "https" or not parsed.netloc:
+            raise ValueError(f"URL inválida: use https:// ({url!r})")
+```
+
+| Detalhe | Por quê |
+|---|---|
+| `_validate_url` antes de tudo | *fail fast*; só `https://` com domínio — bloqueia `file://`, `ssh://`, `git@...`, caminho local |
+| argumentos em **lista** (sem `shell=True`) | URL vira um argumento só; não injeta comandos |
+| `"--"` antes da URL | git para de ler opções; URL começando com `-` não vira flag (defesa em camadas) |
+| `--depth 1` | só o último commit, sem histórico |
+| `check=True` | erro do git vira `CalledProcessError` |
+| `capture_output=True, text=True` | saída capturada como `str` |
+| `timeout=120` | clone enorme não trava a API (`TimeoutExpired`) |
+| `GIT_TERMINAL_PROMPT=0` | repo privado falha na hora em vez de pedir usuário/senha e travar |
+| `git -C <pasta> rev-parse HEAD` + `.strip()` | SHA do commit clonado, sem o `\n` |
+
+Para depois: pasta de destino única (pelo `repo_id`, no serviço) e tradução de `CalledProcessError`/`TimeoutExpired` em HTTP 4xx (item 1.4).
+
+**Testes (`tests/ingest/adapters/test_git_fetcher.py`)** — **sem rodar o git de verdade**: `subprocess.run` é trocado por um *fake*, então o teste é rápido, sem rede e determinístico. Verifica o que o código **manda** para o git e o que **faz** com a resposta.
+
+- **`FakeRun`** → classe com `__call__` (a instância se comporta como função); registra as chamadas em `self.calls` e devolve `CompletedProcess`.
+- **`monkeypatch.setattr("assistente_faq.ingest.adapters.git_fetcher.subprocess.run", fake)`** → troca o `run` dentro do módulo testado, só durante o teste.
+- **`@pytest.mark.parametrize`** → mesmo teste para 6 URLs inválidas (`http://`, `file://`, `git@`, `ssh://`, caminho local, `https://` sem domínio).
+- **`pytest.raises(ValueError, match="https")`** → exceção lançada **e** mensagem contém "https".
+- **`assert fake_run.calls == []`** → prova que a validação acontece **antes** de qualquer comando.
+
+| Teste | Verifica |
+|---|---|
+| `test_should_reject_non_https_url` (×6) | URLs inválidas lançam `ValueError` sem chamar o git |
+| `test_should_return_cloned_repo_with_commit_sha` | `ClonedRepo` com SHA sem `\n` |
+| `test_should_clone_shallow_without_shell` | argumentos exatos do `git clone`, sem shell, com timeout |
+| `test_should_disable_git_credential_prompt` | `GIT_TERMINAL_PROMPT=0` no ambiente |
+| `test_should_propagate_clone_failure` | erro do git sobe como `CalledProcessError` |
+
+Não coberto: clone real de ponta a ponta (depende de rede) — pode virar um teste marcado `@pytest.mark.network` depois.
+
+```bash
+uv run pytest tests/ingest/adapters -v     # 10 passed
+```
+
+**Lint `I001`** (bloco de imports): faltava a segunda linha em branco entre os imports e o `@dataclass` — PEP 8 pede 2 antes de definições de topo. Correção automática (`[*]` na mensagem): `uv run ruff check --fix`.
+
+**Nota:** esta seção foi atualizada depois da refatoração que separou `models.py` e `adapters/` (ver "Refatoração" na Fase 1). O código mostrado acima é o estado atual.
+
+#### 1.3 Filtro de arquivos de documentação
+
+**Estrutura:** função pura (sem port: não depende de nada externo, só do filesystem).
+
+```
+src/assistente_faq/ingest/
+└── doc_filter.py     # find_doc_files(root) -> list[Path]
+tests/ingest/
+└── test_doc_filter.py
+```
+
+**`ingest/doc_filter.py`:**
+
+```python
+import os
+from pathlib import Path
+
+DOC_EXTENSIONS = frozenset({".md", ".mdx", ".rst", ".txt"})
+IGNORED_DIRS = frozenset({".git", "node_modules", ".venv", "venv", "dist", "build", "__pycache__"})
+MAX_FILE_BYTES = 1_000_000
+
+
+def find_doc_files(root: Path) -> list[Path]:
+    found: list[Path] = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in IGNORED_DIRS]
+        for name in filenames:
+            path = Path(dirpath) / name
+            if path.suffix.lower() not in DOC_EXTENSIONS:
+                continue
+            if path.is_symlink() or path.stat().st_size > MAX_FILE_BYTES:
+                continue
+            found.append(path.relative_to(root))
+    return sorted(found)
+```
+
+| Detalhe | Por quê |
+|---|---|
+| `frozenset` | consulta `in` em O(1) e conjunto imutável |
+| `os.walk` + `dirnames[:] = ...` | altera a lista **no lugar** → o `os.walk` nem entra nas pastas ignoradas (`dirnames = ...` não teria efeito); mais rápido que `rglob` com `node_modules` |
+| `.suffix.lower()` | aceita `README.MD` |
+| `is_symlink()` | segurança: repo é de terceiros; symlink pode apontar para fora (ex.: `/etc/passwd`) |
+| `MAX_FILE_BYTES` (~1 MB) | pula arquivos gerados/gigantes que só gastariam embedding |
+| `relative_to(root)` | caminho relativo para citar a fonte na resposta |
+| `sorted(...)` | ordem determinística → testes e avaliação reproduzíveis |
+
+**Testes (`tests/ingest/test_doc_filter.py`)** — usam `tmp_path` para montar um repo falso; helper `write()` cria pastas intermediárias e o arquivo.
+
+| Teste | Verifica |
+|---|---|
+| `test_should_include_doc_extensions` (×5) | `.md`, `.mdx`, `.rst`, `.txt` e `.MD` maiúsculo entram |
+| `test_should_ignore_non_doc_extensions` (×4) | `.py`, `.js`, `.png` e arquivo sem extensão ficam de fora |
+| `test_should_skip_ignored_directories` (×5) | `.git`, `node_modules`, `.venv`, `dist`, `build` são podadas |
+| `test_should_return_paths_relative_to_root` | caminho relativo à raiz do repo |
+| `test_should_return_sorted_paths` | lista ordenada |
+| `test_should_skip_files_larger_than_limit` | borda: `MAX_FILE_BYTES + 1` é ignorado |
+| `test_should_skip_symlinks` | link para arquivo fora do repo é ignorado |
+
+```bash
+uv run pytest -v     # 33 passed (18 do filtro)
+```
+
+**Formatação:** o editor salvou com 2 espaços e sem a linha final; `uv run ruff format src tests` corrigiu antes do commit.
+
+#### 1.4 Rota `POST /repos`
+
+**Objetivo:** recebe a URL de um repositório, clona, e devolve o `repo_id` e o `commit_sha`. Ainda não grava nada além da pasta clonada (isso é o 1.5).
+
+**Estrutura:**
+
+```
+src/assistente_faq/
+├── core/
+│   └── config.py          # só settings
+├── ingest/
+│   ├── models.py          # + IngestedRepo (repo_id, url, commit_sha, path)
+│   └── service.py         # RepoIngestService.ingest(url) -> IngestedRepo
+├── api/
+│   ├── dependencies.py    # get_ingest_service(): monta o service com o GitRepoFetcher
+│   ├── errors.py          # traduz erros do domínio em HTTP
+│   ├── routes/
+│   │   └── repos.py       # APIRouter com POST /repos (201)
+│   └── schemas/
+│       └── repos.py       # RepoCreate (entrada) e RepoResponse (saída)
+└── main.py                # inclui os routers e registra os handlers de erro
+tests/api/
+└── routes/
+    └── test_repos.py
+```
+
+| Detalhe | Por quê |
+|---|---|
+| Rota em `api/routes/repos.py` só chama o service | o router não conhece `subprocess` nem `git` |
+| `Depends(get_ingest_service)` (em `api/dependencies.py`) | a dependência é trocada nos testes com `app.dependency_overrides`; o `core` não importa `ingest` |
+| `RepoCreate` e `RepoResponse` separados | o que entra e o que sai da API são contratos diferentes |
+| `errors.py` separado do `main.py` | o `main` fica só com a montagem do app |
+| Erro do git não vai para a resposta | o stderr pode vazar caminhos e detalhes internos |
+
+**Mapeamento de erros:**
+
+| Erro do domínio | HTTP | Resposta |
+|---|---|---|
+| `ValueError` (URL inválida) | 422 | mensagem da validação |
+| `CalledProcessError` (git falhou ao clonar) | 422 | "Não foi possível clonar o repositório." |
+| `TimeoutExpired` (clone demorou demais) | 504 | "Tempo esgotado ao clonar o repositório." |
+
+**Testes (`tests/api/routes/test_repos.py`)** — o `GitRepoFetcher` real é usado só no caso de URL inválida, porque a validação acontece antes de qualquer comando. Os outros casos usam um fake que devolve ou lança o erro desejado.
+
+| Teste | Verifica |
+|---|---|
+| `test_should_return_201_with_repo_data` | status 201, `repo_id`, URL e SHA na resposta |
+| `test_should_return_422_for_invalid_url` | `http://` é rejeitado antes do git |
+| `test_should_return_422_when_clone_fails` | erro do git vira 422 e o stderr não aparece |
+| `test_should_return_504_when_clone_times_out` | timeout vira 504 |
+
+```bash
+uv run pytest tests/api -v     # 5 passed (1 do /health + 4 do /repos)
+uv run pytest -q               # 50 passed
+```
+
+#### 1.5 Persistência mínima dos metadados
+
+**Objetivo:** guardar os metadados de cada repo clonado (`repo_id`, `url`, `commit_sha`, `path`) em disco, sem banco de dados.
+
+**Decisão:** um arquivo JSON por repo, dentro da pasta do próprio clone. Não há arquivo compartilhado, então dois pedidos não disputam a mesma escrita. A pasta `data/` já está no `.gitignore`.
+
+```
+data/repos/<repo_id>/
+├── (arquivos do clone)
+└── metadata.json        # gravado pelo JsonRepoStore
+```
+
+**Estrutura:**
+
+```
+src/assistente_faq/ingest/
+├── ports.py                  # + RepoStore (Protocol): save(repo), get(repo_id)
+├── service.py                # ingest() grava o repo depois do clone
+└── adapters/
+    └── json_store.py         # JsonRepoStore: lê e grava metadata.json
+src/assistente_faq/api/
+└── dependencies.py           # get_repos_dir() e _build_ingest_service() com o store
+tests/ingest/
+├── test_service.py           # + test_should_save_repo_metadata_after_clone
+└── adapters/
+    └── test_json_store.py
+```
+
+| Detalhe | Por quê |
+|---|---|
+| `RepoStore` é um `Protocol` | o service depende do contrato, não do JSON; trocar por SQLite depois não mexe no service |
+| `save` cria a pasta se não existir | o clone já cria, mas o store não depende disso |
+| `get` valida o `repo_id` com regex (32 hex) | um id como `../etc` não consegue sair da pasta `repos/` |
+| `get` devolve `None` quando não acha | quem chama decide o que responder (404 quando existir a rota) |
+| `path` salvo como texto | `Path` não vira JSON direto; na leitura volta com `Path(...)` |
+
+**Testes:**
+
+| Teste | Verifica |
+|---|---|
+| `test_should_save_and_get_repo` | o repo salvo volta igual |
+| `test_should_write_metadata_json_in_repo_folder` | o arquivo existe na pasta do repo com o SHA |
+| `test_should_return_none_for_unknown_id` | id que não existe devolve `None` |
+| `test_should_return_none_for_invalid_id` (×4) | `../etc`, maiúsculas, tamanhos errados ficam de fora |
+| `test_should_save_repo_metadata_after_clone` | o service grava o repo após o clone |
+
+```bash
+uv run pytest -q               # 50 passed
+```
+
+**Ainda não coberto:** rota `GET /repos/{repo_id}` para ler o repo pela API. Fica para decidir.
