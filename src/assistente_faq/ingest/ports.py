@@ -1,13 +1,7 @@
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-
-@dataclass(frozen=True)
-class ClonedRepo:
-    url: str
-    commit_sha: str
-    path: Path
+from assistente_faq.ingest.models import ClonedRepo
 
 
 class RepoFetcher(Protocol):

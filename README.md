@@ -29,27 +29,86 @@ Assistente de perguntas e respostas sobre documentação real de projetos open s
 | Type checker | **basedpyright** (dependência de dev), modo `standard` |
 | Branches | **GitHub Flow**: `main` estável + branch por mudança + PR com merge commit |
 
-### Pendentes
+### Checklist do projeto
 
-**Setup (antes do primeiro código):**
+**Ambiente e ferramentas:**
 
-- [x] Framework da API: FastAPI
-- [x] Estilo arquitetural: monolito modular + hexagonal
-- [x] Layout de pastas: `src/assistente_faq`
-- [x] Configuração e segredos: `pydantic-settings` + `.env`
-- [x] Estratégia de branches: GitHub Flow
-- [x] Linter/formatter: `ruff`
-- [x] Testes: `pytest`
-- [x] Type checker no terminal: `basedpyright` (modo `standard`)
+- [x] 1. Instalar e entender o `uv`
+- [x] 2. Escolher Python 3.13 (`.python-version`)
+- [x] 3. Iniciar o projeto (`uv init`)
+- [x] 4. Criar o venv (`uv sync`)
+- [x] 5. Gerenciar dependências (`uv add`, `--dev`)
+- [x] 6. Configurar o `.gitignore`
+
+**Framework e arquitetura:**
+
+- [x] 7. Escolher e instalar FastAPI
+- [x] 8. Definir arquitetura: monolito modular + hexagonal
+- [x] 9. Organizar o layout `src/assistente_faq`
+
+**Configuração:**
+
+- [x] 10. Configurar segredos e settings (`pydantic-settings` + `.env`, troca para Gemini)
+
+**Qualidade:**
+
+- [x] 11. Lint e formatação com ruff
+- [x] 12. Testes com pytest (`test_should_...`)
+- [x] 13. Type checker com basedpyright (modo `standard`)
+
+**Git e colaboração:**
+
+- [x] 14. Estratégia GitHub Flow
+- [x] Criar o repositório público no GitHub
+- [x] Proteger a `main` (exige PR, vale para admins, sem force push)
+- [x] Fechar o PR de documentação do GitHub Flow (#1, mergeado)
+- [x] Manter o CHANGELOG a cada commit
+- [ ] Abrir o PR `feature/ingest` → `main` ao final da Fase 1
+
+**Reprodução:**
+
+- [x] 15. Documentar como reproduzir o ambiente
+
+**Decisões do projeto:**
+
+- [x] Linguagem, gerenciador, framework, arquitetura e layout
+- [x] LLM: Google Gemini (`gemini-3.5-flash-lite`)
+- [x] Banco de vetores: numpy atrás de `VectorStore`, pgvector depois
+- [x] Repositório alvo genérico
+- [x] Dataset de avaliação injetado via API, vinculado a `commit_sha`
 - [ ] Persistência local (`data/` fora do git: repos clonados, vetores, resultados)
 
-**Na fase correspondente:**
+**Fase 1: Ingestão:**
 
-- [ ] Embeddings (modelo local vs API)
-- [ ] Estratégia de chunking
-- [ ] Prompt do RAG
-- [ ] Métrica de acerto (LLM-juiz, similaridade semântica ou keywords)
-- [ ] Repo de referência para as 50 perguntas (versão fixa)
+- [x] 1.1 App FastAPI + `GET /health`
+- [x] 1.2 Clone do repositório (`GitRepoFetcher`, `--depth 1`, `commit_sha`)
+- [x] 1.3 Filtro de arquivos de documentação (`find_doc_files`)
+- [x] Refatoração: organizar `ingest/` em `models`, `ports`, `adapters/` e regras
+- [ ] 1.4 Rota `POST /repos` com DTOs e tradução de erros em HTTP 4xx
+- [ ] 1.5 Persistência mínima dos metadados (`repo_id`, url, sha, path)
+
+**Fase 2: RAG (planejada):**
+
+- [ ] Decidir embeddings (Gemini ou modelo local)
+- [ ] Decidir estratégia de chunking
+- [ ] Implementar o `VectorStore` com numpy
+- [ ] Pipeline: chunk → embedding → armazenamento
+- [ ] Escrever o prompt do RAG
+- [ ] Rota de pergunta com resposta e fontes
+
+**Fase 3: Avaliação (planejada):**
+
+- [ ] Decidir a métrica de acerto (LLM-juiz, similaridade ou keywords)
+- [ ] Escolher o repo de referência em versão fixa
+- [ ] Escrever as 50 perguntas com respostas esperadas
+- [ ] Rota para injetar o dataset via API
+- [ ] Calcular a taxa de acerto
+- [ ] Gerar o relatório de erros
+
+**Opcional:**
+
+- [ ] Preencher a `description` no `pyproject.toml`
+- [ ] Teste de integração de clone real, marcado como `network`
 
 ## Arquitetura (planejada)
 
@@ -691,10 +750,48 @@ Plano:
 - [x] 1.1 App FastAPI + `GET /health`
 - [x] 1.2 Clone do repositório (`git` via `subprocess`, `--depth 1`, guarda `commit_sha`)
 - [x] 1.3 Filtro de arquivos de documentação (`.md`/`.mdx`/`.rst`/`.txt`, ignora pastas de build/deps)
+- [x] Refatoração: organizar `ingest/` antes do 1.4 (ver abaixo)
 - [ ] 1.4 Rota `POST /repos` (DTOs de entrada/saída)
 - [ ] 1.5 Persistência mínima dos metadados do repo
 
 Chunking e embeddings ficam para a Fase 2 (RAG).
+
+#### Refatoração: organização de `ingest/` (concluída)
+
+**Motivo:** o `ingest/` tinha modelo, contrato, adapter e regra pura no mesmo nível. Separar por papel deixa claro o que é dado, o que é contrato, o que fala com o mundo externo e o que é regra.
+
+**Estrutura alvo:**
+
+```
+src/assistente_faq/ingest/
+├── __init__.py
+├── models.py          # ClonedRepo (dados, sem dependências)
+├── ports.py           # RepoFetcher (Protocol)
+├── doc_filter.py      # regra pura: quais arquivos são documentação
+└── adapters/
+    ├── __init__.py
+    └── git_fetcher.py # GitRepoFetcher (subprocess)
+
+tests/ingest/
+├── test_doc_filter.py
+└── adapters/
+    └── test_git_fetcher.py
+```
+
+**Passos:**
+
+1. Criar `adapters/` e mover `git_fetcher.py` com `git mv`.
+2. Mover `ClonedRepo` de `ports.py` para `models.py`.
+3. Ajustar o import de `ClonedRepo` em `adapters/git_fetcher.py`.
+4. Mover `tests/ingest/test_git_fetcher.py` para `tests/ingest/adapters/`.
+5. Trocar o caminho do `monkeypatch` para `assistente_faq.ingest.adapters.git_fetcher.subprocess.run`.
+6. Rodar `uv run pytest` (33 testes) e `uv run ruff check`.
+
+**Commit:** separado, como `refactor(ingest): organiza pastas por papel (models, ports, adapters)`.
+
+**Por que o `monkeypatch` importa:** se o caminho da string não bater com o módulo novo, o teste passa a usar o `git` de verdade, sem falhar.
+
+Com o 1.5, entra o adapter de persistência em `adapters/` e um `service.py` no nível de `ingest/`, orquestrando clone, filtro e gravação.
 
 #### 1.1 App FastAPI + `GET /health`
 

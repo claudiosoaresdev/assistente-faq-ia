@@ -4,8 +4,8 @@ from typing import Any
 
 import pytest
 
-from assistente_faq.ingest.git_fetcher import GitRepoFetcher
-from assistente_faq.ingest.ports import ClonedRepo
+from assistente_faq.ingest.adapters.git_fetcher import GitRepoFetcher
+from assistente_faq.ingest.models import ClonedRepo
 
 FAKE_SHA = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2"
 
@@ -28,7 +28,7 @@ class FakeRun:
 @pytest.fixture
 def fake_run(monkeypatch: pytest.MonkeyPatch) -> FakeRun:
     fake = FakeRun()
-    monkeypatch.setattr("assistente_faq.ingest.git_fetcher.subprocess.run", fake)
+    monkeypatch.setattr("assistente_faq.ingest.adapters.git_fetcher.subprocess.run", fake)
     return fake
 
 
@@ -80,7 +80,7 @@ def test_should_disable_git_credential_prompt(fake_run: FakeRun, tmp_path: Path)
 
 def test_should_propagate_clone_failure(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setattr(
-        "assistente_faq.ingest.git_fetcher.subprocess.run", FakeRun(fail_on_clone=True)
+        "assistente_faq.ingest.adapters.git_fetcher.subprocess.run", FakeRun(fail_on_clone=True)
     )
 
     with pytest.raises(subprocess.CalledProcessError):

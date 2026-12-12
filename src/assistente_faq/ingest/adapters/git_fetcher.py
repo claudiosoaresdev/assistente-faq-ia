@@ -3,7 +3,7 @@ import subprocess
 from pathlib import Path
 from urllib.parse import urlparse
 
-from assistente_faq.ingest.ports import ClonedRepo
+from assistente_faq.ingest.models import ClonedRepo
 
 CLONE_TIMEOUT_SECONDS = 120
 
