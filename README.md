@@ -63,7 +63,7 @@ Assistente de perguntas e respostas sobre documentação real de projetos open s
 - [x] Proteger a `main` (exige PR, vale para admins, sem force push)
 - [x] Fechar o PR de documentação do GitHub Flow (#1, mergeado)
 - [x] Manter o CHANGELOG a cada commit
-- [ ] Abrir o PR `feature/ingest` → `main` ao final da Fase 1
+- [x] Abrir o PR `feature/ingest` → `main` ao final da Fase 1 ([#2](https://github.com/claudiosoaresdev/assistente-faq-ia/pull/2))
 
 **Reprodução:**
 
@@ -746,6 +746,8 @@ uv run fastapi dev src/assistente_faq/main.py   # sobe a API em http://127.0.0.1
 Registro das fases de código. Cada fase é uma branch (GitHub Flow, passo 14) e um PR.
 
 ### Fase 1: Ingestão (`feature/ingest`)
+
+**Status:** concluída. PR [#2](https://github.com/claudiosoaresdev/assistente-faq-ia/pull/2) aberto para `main` (merge commit, passo 14).
 
 **Objetivo:** `POST /repos` recebe o link de um repositório, clona, filtra os arquivos de documentação e devolve um `repo_id`.
 
