@@ -84,7 +84,7 @@ Assistente de perguntas e respostas sobre documentação real de projetos open s
 - [x] 1.2 Clone do repositório (`GitRepoFetcher`, `--depth 1`, `commit_sha`)
 - [x] 1.3 Filtro de arquivos de documentação (`find_doc_files`)
 - [x] Refatoração: organizar `ingest/` em `models`, `ports`, `adapters/` e regras
-- [ ] 1.4 Rota `POST /repos` com DTOs e tradução de erros em HTTP 4xx
+- [x] 1.4 Rota `POST /repos` com DTOs e tradução de erros em HTTP 4xx
 - [ ] 1.5 Persistência mínima dos metadados (`repo_id`, url, sha, path)
 
 **Fase 2: RAG (planejada):**
@@ -755,7 +755,7 @@ Plano:
 - [x] 1.2 Clone do repositório (`git` via `subprocess`, `--depth 1`, guarda `commit_sha`)
 - [x] 1.3 Filtro de arquivos de documentação (`.md`/`.mdx`/`.rst`/`.txt`, ignora pastas de build/deps)
 - [x] Refatoração: organizar `ingest/` antes do 1.4 (ver abaixo)
-- [ ] 1.4 Rota `POST /repos` (DTOs de entrada/saída)
+- [x] 1.4 Rota `POST /repos` (DTOs de entrada/saída)
 - [ ] 1.5 Persistência mínima dos metadados do repo
 
 Chunking e embeddings ficam para a Fase 2 (RAG).
@@ -1084,3 +1084,55 @@ uv run pytest -v     # 33 passed (18 do filtro)
 ```
 
 **Formatação:** o editor salvou com 2 espaços e sem a linha final; `uv run ruff format src tests` corrigiu antes do commit.
+
+#### 1.4 Rota `POST /repos`
+
+**Objetivo:** recebe a URL de um repositório, clona, e devolve o `repo_id` e o `commit_sha`. Ainda não grava nada além da pasta clonada (isso é o 1.5).
+
+**Estrutura:**
+
+```
+src/assistente_faq/
+├── core/
+│   └── wiring.py          # get_ingest_service(): monta o service com o GitRepoFetcher
+├── ingest/
+│   ├── models.py          # + IngestedRepo (repo_id, url, commit_sha, path)
+│   └── service.py         # RepoIngestService.ingest(url) -> IngestedRepo
+├── api/
+│   ├── schemas.py         # RepoCreate (entrada) e RepoResponse (saída)
+│   ├── repos.py           # APIRouter com POST /repos (201)
+│   └── errors.py          # traduz erros do domínio em HTTP
+└── main.py                # inclui o router e registra os handlers de erro
+tests/api/
+└── test_repos.py
+```
+
+| Detalhe | Por quê |
+|---|---|
+| Rota em `api/repos.py` só chama o service | o router não conhece `subprocess` nem `git` |
+| `Depends(get_ingest_service)` | a dependência é trocada nos testes com `app.dependency_overrides` |
+| `RepoCreate` e `RepoResponse` separados | o que entra e o que sai da API são contratos diferentes |
+| `errors.py` separado do `main.py` | o `main` fica só com a montagem do app |
+| Erro do git não vai para a resposta | o stderr pode vazar caminhos e detalhes internos |
+
+**Mapeamento de erros:**
+
+| Erro do domínio | HTTP | Resposta |
+|---|---|---|
+| `ValueError` (URL inválida) | 422 | mensagem da validação |
+| `CalledProcessError` (git falhou ao clonar) | 422 | "Não foi possível clonar o repositório." |
+| `TimeoutExpired` (clone demorou demais) | 504 | "Tempo esgotado ao clonar o repositório." |
+
+**Testes (`tests/api/test_repos.py`)** — o `GitRepoFetcher` real é usado só no caso de URL inválida, porque a validação acontece antes de qualquer comando. Os outros casos usam um fake que devolve ou lança o erro desejado.
+
+| Teste | Verifica |
+|---|---|
+| `test_should_return_201_with_repo_data` | status 201, `repo_id`, URL e SHA na resposta |
+| `test_should_return_422_for_invalid_url` | `http://` é rejeitado antes do git |
+| `test_should_return_422_when_clone_fails` | erro do git vira 422 e o stderr não aparece |
+| `test_should_return_504_when_clone_times_out` | timeout vira 504 |
+
+```bash
+uv run pytest tests/api -v     # 5 passed (1 do /health + 4 do /repos)
+uv run pytest -q               # 42 passed
+```
