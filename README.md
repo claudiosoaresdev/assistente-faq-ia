@@ -76,7 +76,9 @@ Assistente de perguntas e respostas sobre documentação real de projetos open s
 - [x] Banco de vetores: numpy atrás de `VectorStore`, pgvector depois
 - [x] Repositório alvo genérico
 - [x] Dataset de avaliação injetado via API, vinculado a `commit_sha`
-- [ ] Persistência local (`data/` fora do git: repos clonados, vetores, resultados)
+- [x] Persistência local: `data/` fora do git, com repos clonados e metadados (1.5)
+- [ ] Persistência local: vetores (Fase 2)
+- [ ] Persistência local: resultados de avaliação (Fase 3)
 
 **Fase 1: Ingestão:**
 
