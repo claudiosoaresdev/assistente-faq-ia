@@ -359,6 +359,10 @@ Estrutura de pastas   → como isso aparece no código
 src/assistente_faq/
 ├── api/                  # adapter de entrada (HTTP)
 ├── ingest/               # clone, filtro, chunking
+│   ├── models.py         # dados (ClonedRepo)
+│   ├── ports.py          # contratos (RepoFetcher)
+│   ├── doc_filter.py     # regra pura: quais arquivos são documentação
+│   └── adapters/         # implementações (git_fetcher.py)
 ├── rag/
 │   ├── ports.py          # Protocols
 │   ├── service.py        # núcleo
@@ -888,23 +892,26 @@ O pytest só coleta arquivos que começam com `test_` — `health_test.py` seria
 
 #### 1.2 Clone do repositório
 
-**Estrutura** (hexagonal: `ports.py` define o contrato; `git_fetcher.py` é o adapter de saída):
+**Estrutura** (hexagonal: `models.py` guarda os dados, `ports.py` define o contrato, `adapters/git_fetcher.py` é o adapter de saída):
 
 ```
 src/assistente_faq/ingest/
 ├── __init__.py
-├── ports.py          # ClonedRepo + Protocol RepoFetcher
-└── git_fetcher.py    # GitRepoFetcher: git via subprocess
+├── models.py              # ClonedRepo (dados)
+├── ports.py               # Protocol RepoFetcher (contrato)
+└── adapters/
+    ├── __init__.py
+    └── git_fetcher.py     # GitRepoFetcher: git via subprocess
 tests/ingest/
-└── test_git_fetcher.py
+└── adapters/
+    └── test_git_fetcher.py
 ```
 
-**`ingest/ports.py`:**
+**`ingest/models.py`:**
 
 ```python
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
 
 
 @dataclass(frozen=True)
@@ -912,6 +919,15 @@ class ClonedRepo:
     url: str
     commit_sha: str
     path: Path
+```
+
+**`ingest/ports.py`:**
+
+```python
+from pathlib import Path
+from typing import Protocol
+
+from assistente_faq.ingest.models import ClonedRepo
 
 
 class RepoFetcher(Protocol):
@@ -923,7 +939,7 @@ class RepoFetcher(Protocol):
 - **`...`** → corpo vazio, padrão em `Protocol`.
 - **`destination` como parâmetro** → quem chama decide a pasta; o adapter não conhece `Settings` e fica fácil de testar.
 
-**`ingest/git_fetcher.py`:**
+**`ingest/adapters/git_fetcher.py`:**
 
 ```python
 import os
@@ -931,7 +947,7 @@ import subprocess
 from pathlib import Path
 from urllib.parse import urlparse
 
-from assistente_faq.ingest.ports import ClonedRepo
+from assistente_faq.ingest.models import ClonedRepo
 
 CLONE_TIMEOUT_SECONDS = 120
 
@@ -979,10 +995,10 @@ class GitRepoFetcher:
 
 Para depois: pasta de destino única (pelo `repo_id`, no serviço) e tradução de `CalledProcessError`/`TimeoutExpired` em HTTP 4xx (item 1.4).
 
-**Testes (`tests/ingest/test_git_fetcher.py`)** — **sem rodar o git de verdade**: `subprocess.run` é trocado por um *fake*, então o teste é rápido, sem rede e determinístico. Verifica o que o código **manda** para o git e o que **faz** com a resposta.
+**Testes (`tests/ingest/adapters/test_git_fetcher.py`)** — **sem rodar o git de verdade**: `subprocess.run` é trocado por um *fake*, então o teste é rápido, sem rede e determinístico. Verifica o que o código **manda** para o git e o que **faz** com a resposta.
 
 - **`FakeRun`** → classe com `__call__` (a instância se comporta como função); registra as chamadas em `self.calls` e devolve `CompletedProcess`.
-- **`monkeypatch.setattr("assistente_faq.ingest.git_fetcher.subprocess.run", fake)`** → troca o `run` dentro do módulo testado, só durante o teste.
+- **`monkeypatch.setattr("assistente_faq.ingest.adapters.git_fetcher.subprocess.run", fake)`** → troca o `run` dentro do módulo testado, só durante o teste.
 - **`@pytest.mark.parametrize`** → mesmo teste para 6 URLs inválidas (`http://`, `file://`, `git@`, `ssh://`, caminho local, `https://` sem domínio).
 - **`pytest.raises(ValueError, match="https")`** → exceção lançada **e** mensagem contém "https".
 - **`assert fake_run.calls == []`** → prova que a validação acontece **antes** de qualquer comando.
@@ -998,10 +1014,12 @@ Para depois: pasta de destino única (pelo `repo_id`, no serviço) e tradução 
 Não coberto: clone real de ponta a ponta (depende de rede) — pode virar um teste marcado `@pytest.mark.network` depois.
 
 ```bash
-uv run pytest -v     # 15 passed
+uv run pytest tests/ingest/adapters -v     # 10 passed
 ```
 
 **Lint `I001`** (bloco de imports): faltava a segunda linha em branco entre os imports e o `@dataclass` — PEP 8 pede 2 antes de definições de topo. Correção automática (`[*]` na mensagem): `uv run ruff check --fix`.
+
+**Nota:** esta seção foi atualizada depois da refatoração que separou `models.py` e `adapters/` (ver "Refatoração" na Fase 1). O código mostrado acima é o estado atual.
 
 #### 1.3 Filtro de arquivos de documentação
 
