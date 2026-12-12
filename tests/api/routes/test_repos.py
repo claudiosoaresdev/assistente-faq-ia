@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from assistente_faq.core.wiring import get_ingest_service
+from assistente_faq.api.dependencies import get_ingest_service
 from assistente_faq.ingest.adapters.git_fetcher import GitRepoFetcher
 from assistente_faq.ingest.models import ClonedRepo
 from assistente_faq.ingest.ports import RepoFetcher

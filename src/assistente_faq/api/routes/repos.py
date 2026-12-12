@@ -2,8 +2,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from assistente_faq.api.schemas import RepoCreate, RepoResponse
-from assistente_faq.core.wiring import get_ingest_service
+from assistente_faq.api.dependencies import get_ingest_service
+from assistente_faq.api.schemas.repos import RepoCreate, RepoResponse
 from assistente_faq.ingest.service import RepoIngestService
 
 router = APIRouter(prefix="/repos", tags=["repos"])

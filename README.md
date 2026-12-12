@@ -357,7 +357,7 @@ Estrutura de pastas   → como isso aparece no código
 
 ```
 src/assistente_faq/
-├── api/                  # adapter de entrada (HTTP)
+├── api/                  # adapter de entrada (HTTP): routes/, schemas/, dependencies, errors
 ├── ingest/               # clone, filtro, chunking
 │   ├── models.py         # dados (ClonedRepo)
 │   ├── ports.py          # contratos (RepoFetcher)
@@ -368,7 +368,7 @@ src/assistente_faq/
 │   ├── service.py        # núcleo
 │   └── adapters/         # implementações
 ├── eval/                 # runner + métricas (strategies)
-├── core/                 # config, wiring de DI, modelos compartilhados
+├── core/                 # config (settings)
 └── main.py               # cria o app FastAPI
 ```
 
@@ -858,7 +858,7 @@ uv run fastapi dev src/assistente_faq/main.py
 - `http://127.0.0.1:8000/health` → `{"status":"ok"}`
 - `http://127.0.0.1:8000/docs` → Swagger gerado automaticamente.
 
-**Teste:** `tests/api/test_health.py` com o `TestClient` do FastAPI (usa `httpx`; chama o app direto, sem subir servidor nem abrir porta):
+**Teste:** `tests/api/routes/test_health.py` com o `TestClient` do FastAPI (usa `httpx`; chama o app direto, sem subir servidor nem abrir porta):
 
 ```python
 from fastapi.testclient import TestClient
@@ -1094,23 +1094,27 @@ uv run pytest -v     # 33 passed (18 do filtro)
 ```
 src/assistente_faq/
 ├── core/
-│   └── wiring.py          # get_ingest_service(): monta o service com o GitRepoFetcher
+│   └── config.py          # só settings
 ├── ingest/
 │   ├── models.py          # + IngestedRepo (repo_id, url, commit_sha, path)
 │   └── service.py         # RepoIngestService.ingest(url) -> IngestedRepo
 ├── api/
-│   ├── schemas.py         # RepoCreate (entrada) e RepoResponse (saída)
-│   ├── repos.py           # APIRouter com POST /repos (201)
-│   └── errors.py          # traduz erros do domínio em HTTP
-└── main.py                # inclui o router e registra os handlers de erro
+│   ├── dependencies.py    # get_ingest_service(): monta o service com o GitRepoFetcher
+│   ├── errors.py          # traduz erros do domínio em HTTP
+│   ├── routes/
+│   │   └── repos.py       # APIRouter com POST /repos (201)
+│   └── schemas/
+│       └── repos.py       # RepoCreate (entrada) e RepoResponse (saída)
+└── main.py                # inclui os routers e registra os handlers de erro
 tests/api/
-└── test_repos.py
+└── routes/
+    └── test_repos.py
 ```
 
 | Detalhe | Por quê |
 |---|---|
-| Rota em `api/repos.py` só chama o service | o router não conhece `subprocess` nem `git` |
-| `Depends(get_ingest_service)` | a dependência é trocada nos testes com `app.dependency_overrides` |
+| Rota em `api/routes/repos.py` só chama o service | o router não conhece `subprocess` nem `git` |
+| `Depends(get_ingest_service)` (em `api/dependencies.py`) | a dependência é trocada nos testes com `app.dependency_overrides`; o `core` não importa `ingest` |
 | `RepoCreate` e `RepoResponse` separados | o que entra e o que sai da API são contratos diferentes |
 | `errors.py` separado do `main.py` | o `main` fica só com a montagem do app |
 | Erro do git não vai para a resposta | o stderr pode vazar caminhos e detalhes internos |
@@ -1123,7 +1127,7 @@ tests/api/
 | `CalledProcessError` (git falhou ao clonar) | 422 | "Não foi possível clonar o repositório." |
 | `TimeoutExpired` (clone demorou demais) | 504 | "Tempo esgotado ao clonar o repositório." |
 
-**Testes (`tests/api/test_repos.py`)** — o `GitRepoFetcher` real é usado só no caso de URL inválida, porque a validação acontece antes de qualquer comando. Os outros casos usam um fake que devolve ou lança o erro desejado.
+**Testes (`tests/api/routes/test_repos.py`)** — o `GitRepoFetcher` real é usado só no caso de URL inválida, porque a validação acontece antes de qualquer comando. Os outros casos usam um fake que devolve ou lança o erro desejado.
 
 | Teste | Verifica |
 |---|---|
